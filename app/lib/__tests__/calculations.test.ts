@@ -16,8 +16,10 @@ function runway(
   monthlyInflows = 0,
   pendingAwardAmount = 0,
   pendingTiming: RunwayState['pendingTiming'] = 'uncertain',
+  milestoneMonth: number | null = null,
+  exactReceiptMonth: number | null = null,
 ): RunwayState {
-  return { cashOnHand, monthlyBurn, monthlyInflows, pendingAwardAmount, pendingTiming }
+  return { cashOnHand, monthlyBurn, monthlyInflows, pendingAwardAmount, pendingTiming, milestoneMonth, exactReceiptMonth }
 }
 
 describe('Scenario A — priced equity only', () => {
@@ -336,5 +338,158 @@ describe('generateCopySummary', () => {
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, runwayResult, url, 'USD', rs)
     expect(result).toContain('Runway not limited')
+  })
+})
+
+describe('Milestone projection (Asana QA fixture: $400K cash, $45K burn, $275K award, month-12 milestone)', () => {
+  const fixture = (exact: number | null, timing: RunwayState['pendingTiming'] = 'uncertain', milestone: number | null = 12, cash = 400_000) =>
+    calculateRunway(runway(cash, 45_000, 0, 275_000, timing, milestone, exact))
+
+  function milestoneOf(result: ReturnType<typeof calculateRunway>) {
+    if (result.error !== null || !result.milestone) throw new Error('expected a milestone result')
+    return result.milestone
+  }
+
+  function included(result: ReturnType<typeof calculateRunway>) {
+    const m = milestoneOf(result)
+    if (m.award.status !== 'included') throw new Error(`expected award included, got ${m.award.status}`)
+    return m.award
+  }
+
+  it('baseline gap is $140K', () => {
+    expect(milestoneOf(fixture(8)).baselineBalance).toBe(-140_000)
+  })
+
+  it('receipt month 8: no bridge, $135K remaining', () => {
+    const a = included(fixture(8))
+    expect(a.bridge).toBe(0)
+    expect(a.withAwardBalance).toBe(135_000)
+  })
+
+  it('receipt month 11: $95K bridge, $230K remaining', () => {
+    const a = included(fixture(11))
+    expect(a.bridge).toBe(95_000)
+    expect(a.withAwardBalance).toBe(230_000)
+  })
+
+  it('receipt month 12 (same as milestone): $140K bridge, $275K remaining', () => {
+    const a = included(fixture(12))
+    expect(a.bridge).toBe(140_000)
+    expect(a.withAwardBalance).toBe(275_000)
+  })
+
+  it('receipt month 13: award excluded, $140K gap, separate $185K runway bridge warning', () => {
+    const result = fixture(13)
+    const m = milestoneOf(result)
+    expect(m.award).toEqual({ status: 'after_milestone', receiptMonth: 13 })
+    expect(m.baselineBalance).toBe(-140_000)
+    if (result.error !== null || result.awardScenario?.type !== 'CASH_OUT_BEFORE_AWARD') throw new Error('expected bridge warning')
+    expect(result.awardScenario.bridgeNeeded).toBe(185_000)
+  })
+
+  it('3-6 range, milestone 4: $220K remaining, award excluded (midpoint 4.5 not rounded)', () => {
+    const m = milestoneOf(fixture(null, '3-6', 4))
+    expect(m.baselineBalance).toBe(220_000)
+    expect(m.award).toEqual({ status: 'after_milestone', receiptMonth: 4.5 })
+  })
+
+  it('3-6 range, milestone 5: $175K baseline, $450K with award', () => {
+    const result = fixture(null, '3-6', 5)
+    expect(milestoneOf(result).baselineBalance).toBe(175_000)
+    expect(included(result).withAwardBalance).toBe(450_000)
+  })
+
+  it('6-12 range: exact month 8 overrides it; clearing restores month 9 ($5K bridge, $140K remaining)', () => {
+    expect(included(fixture(8, '6-12')).receiptMonth).toBe(8)
+    const restored = included(fixture(null, '6-12'))
+    expect(restored.receiptMonth).toBe(9)
+    expect(restored.bridge).toBe(5_000)
+    expect(restored.withAwardBalance).toBe(140_000)
+  })
+
+  it('$360K cash, receipt month 8: cash exactly $0 at receipt, $95K remaining with award', () => {
+    const a = included(fixture(8, 'uncertain', 12, 360_000))
+    expect(a.cashAtReceipt).toBe(0)
+    expect(a.bridge).toBe(0)
+    expect(a.withAwardBalance).toBe(95_000)
+  })
+
+  it('$0 at receipt keeps the existing runway warning with a $0 bridge', () => {
+    const result = fixture(8, 'uncertain', 12, 360_000)
+    if (result.error !== null || result.awardScenario?.type !== 'CASH_OUT_BEFORE_AWARD') throw new Error('expected bridge warning')
+    expect(result.awardScenario.bridgeNeeded).toBe(0)
+  })
+
+  it('receipt 11, milestone 20: $95K bridge, $130K still needed after bridge and award', () => {
+    const a = included(fixture(11, 'uncertain', 20))
+    expect(a.bridge).toBe(95_000)
+    expect(a.withAwardBalance).toBe(-130_000)
+  })
+
+  it('receipt after month 24: 24-month card shows $680K baseline need', () => {
+    const result = fixture(30)
+    if (result.error !== null) throw new Error('expected result')
+    expect(result.capitalTo24Months).toBe(680_000)
+  })
+
+  it('award on schedule after month 24 is not counted in the 24-month card', () => {
+    const result = calculateRunway(runway(400_000, 10_000, 0, 275_000, 'uncertain', null, 30))
+    if (result.error !== null) throw new Error('expected result')
+    expect(result.awardScenario?.type).toBe('AWARD_ON_SCHEDULE')
+    expect(result.capitalTo24Months).toBe(0)
+  })
+
+  it('exact month overrides uncertain timing for the award scenario', () => {
+    const result = fixture(8)
+    if (result.error !== null) throw new Error('expected result')
+    expect(result.awardScenario).toMatchObject({ type: 'AWARD_ON_SCHEDULE', timingMidpoint: 8, isExact: true })
+  })
+
+  it('uncertain timing without exact month: baseline only, award excluded', () => {
+    expect(milestoneOf(fixture(null)).award).toEqual({ status: 'uncertain' })
+  })
+
+  it('zero award: baseline only', () => {
+    const m = milestoneOf(calculateRunway(runway(400_000, 45_000, 0, 0, '3-6', 12, 8)))
+    expect(m.award).toEqual({ status: 'none' })
+  })
+
+  it('net burn <= 0: no milestone result', () => {
+    const result = calculateRunway(runway(400_000, 45_000, 45_000, 275_000, '3-6', 12, 8))
+    expect(result.milestone).toBeNull()
+  })
+
+  it('cleared milestone: no milestone result, exact receipt month still applies', () => {
+    const result = fixture(8, '6-12', null)
+    if (result.error !== null) throw new Error('expected result')
+    expect(result.milestone).toBeNull()
+    expect(result.awardScenario).toMatchObject({ timingMidpoint: 8, isExact: true })
+  })
+})
+
+describe('generateCopySummary — milestone', () => {
+  const buckets = aggregateSources([])
+  const mix = calculateFundingMix(company(8_000_000, 75), buckets)
+  const summarize = (state: RunwayState) => generateCopySummary(company(8_000_000, 75), buckets, mix, calculateRunway(state), 'https://x', 'USD', state)
+
+  it('mirrors bridge wording and conditional label', () => {
+    const text = summarize(runway(400_000, 45_000, 0, 275_000, 'uncertain', 12, 11))
+    expect(text).toContain('Cash at Your Milestone (month 12)')
+    expect(text).toContain('$140K still needed')
+    expect(text).toContain('With a $95K bridge and the $275K award in month 11: $230K remaining.')
+    expect(text).toContain('Conditional on raising the bridge and receiving the award as modeled.')
+  })
+
+  it('shows "Cash reaches $0 at receipt" at the zero boundary', () => {
+    const text = summarize(runway(360_000, 45_000, 0, 275_000, 'uncertain', 12, 8))
+    expect(text).toContain('Cash reaches $0 at receipt (month 8).')
+  })
+
+  it('explains the exclusion when receipt is after the milestone', () => {
+    expect(summarize(runway(400_000, 45_000, 0, 275_000, 'uncertain', 12, 13))).toContain('after your milestone')
+  })
+
+  it('omits the milestone section when no milestone is set', () => {
+    expect(summarize(runway(400_000, 45_000, 0, 275_000, 'uncertain', null, 8))).not.toContain('Cash at Your Milestone')
   })
 })

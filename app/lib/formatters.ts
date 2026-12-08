@@ -1,4 +1,4 @@
-import type { Currency } from './types'
+import type { Currency, MilestoneResult } from './types'
 
 /** Returns the currency prefix symbol for a given currency code (e.g. 'USD' → '$'). */
 export function getCurrencySymbol(currency: Currency): string {
@@ -29,4 +29,44 @@ export function formatMonths(value: number): string {
 export function formatDate(date: Date | null): string {
   if (!date) return '—'
   return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+}
+
+/** Signed balance as founder-facing text: positive → remaining, negative → still needed. */
+export function describeBalance(value: number, currency: Currency = 'USD'): string {
+  return value < 0
+    ? `${formatCurrency(-value, currency)} still needed`
+    : `${formatCurrency(value, currency)} remaining`
+}
+
+/** Shared wording for the milestone card and Copy Summary so both always say the same thing. */
+export function describeMilestone(m: MilestoneResult, currency: Currency = 'USD'): { baseline: string; notes: string[] } {
+  const fmt = (v: number) => formatCurrency(v, currency)
+  const baseline = describeBalance(m.baselineBalance, currency)
+  const a = m.award
+
+  if (a.status === 'none') return { baseline, notes: [] }
+  if (a.status === 'uncertain') {
+    return { baseline, notes: ['Pending award excluded: receipt timing is uncertain.'] }
+  }
+  if (a.status === 'after_milestone') {
+    return { baseline, notes: [`Pending award excluded: cash expected in month ${a.receiptMonth}, after your milestone.`] }
+  }
+
+  const withAward = describeBalance(a.withAwardBalance, currency)
+  if (a.bridge > 0) {
+    return {
+      baseline,
+      notes: [
+        `With a ${fmt(a.bridge)} bridge and the ${fmt(a.awardAmount)} award in month ${a.receiptMonth}: ${withAward}.`,
+        'Conditional on raising the bridge and receiving the award as modeled.',
+      ],
+    }
+  }
+  if (a.cashAtReceipt === 0) {
+    return {
+      baseline,
+      notes: [`Cash reaches ${fmt(0)} at receipt (month ${a.receiptMonth}).`, `With the ${fmt(a.awardAmount)} award: ${withAward}.`],
+    }
+  }
+  return { baseline, notes: [`With the ${fmt(a.awardAmount)} award in month ${a.receiptMonth}: ${withAward}.`] }
 }

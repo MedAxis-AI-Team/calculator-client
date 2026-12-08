@@ -89,3 +89,31 @@ describe('parseSharedState — invalid inputs', () => {
     expect(parseSharedState(raw)).toBeNull()
   })
 })
+
+describe('parseSharedState — milestone fields', () => {
+  const encodeRunway = (runway: Record<string, unknown>) =>
+    btoa(JSON.stringify({ ...BASE_STATE, version: 1, runway: { ...INITIAL_STATE.runway, ...runway } }))
+
+  it('legacy link without the new fields loads with both set to null', () => {
+    const { cashOnHand, monthlyBurn, monthlyInflows, pendingAwardAmount, pendingTiming } = INITIAL_STATE.runway
+    const legacyRunway = { cashOnHand, monthlyBurn, monthlyInflows, pendingAwardAmount, pendingTiming }
+    const legacy = btoa(JSON.stringify({ version: 1, ...BASE_STATE, runway: legacyRunway }))
+    const decoded = parseSharedState(legacy)
+    expect(decoded?.runway.milestoneMonth).toBeNull()
+    expect(decoded?.runway.exactReceiptMonth).toBeNull()
+    expect(decoded?.runway.cashOnHand).toBe(INITIAL_STATE.runway.cashOnHand)
+  })
+
+  it('round-trips both values', () => {
+    const decoded = parseSharedState(encodeState({ ...BASE_STATE, runway: { ...BASE_STATE.runway, milestoneMonth: 12, exactReceiptMonth: 11 } }))
+    expect(decoded?.runway.milestoneMonth).toBe(12)
+    expect(decoded?.runway.exactReceiptMonth).toBe(11)
+  })
+
+  it.each([0, 61, 4.5, -3, '12', true])('invalid value %s becomes null without discarding the model', bad => {
+    const decoded = parseSharedState(encodeRunway({ milestoneMonth: bad, exactReceiptMonth: bad }))
+    expect(decoded).not.toBeNull()
+    expect(decoded?.runway.milestoneMonth).toBeNull()
+    expect(decoded?.runway.exactReceiptMonth).toBeNull()
+  })
+})

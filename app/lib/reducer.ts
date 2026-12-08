@@ -11,6 +11,8 @@ export const INITIAL_STATE: AppState = {
     monthlyInflows: 0,
     pendingAwardAmount: 275_000,
     pendingTiming: 'uncertain',
+    milestoneMonth: null,
+    exactReceiptMonth: null,
   },
 }
 
@@ -57,7 +59,7 @@ export function reducer(state: AppState, action: AppAction): AppState {
         ...state,
         company: { preMoney: 8_000_000, founderOwnershipPct: 75 },
         fundingSources: EXAMPLE_SOURCES,
-        runway: { cashOnHand: 400_000, monthlyBurn: 45_000, monthlyInflows: 0, pendingAwardAmount: 275_000, pendingTiming: '3-6' },
+        runway: { cashOnHand: 400_000, monthlyBurn: 45_000, monthlyInflows: 0, pendingAwardAmount: 275_000, pendingTiming: '3-6', milestoneMonth: null, exactReceiptMonth: null },
       }
 
     case 'SET_RUNWAY_FIELD':
