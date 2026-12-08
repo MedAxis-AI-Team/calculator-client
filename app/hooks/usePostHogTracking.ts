@@ -3,10 +3,17 @@ import { usePostHog } from 'posthog-js/react'
 import type { AppAction, AppState } from '../lib/types'
 import { aggregateSources } from '../lib/calculations'
 
+// Analytics names agreed with Christopher for the milestone fields; other fields keep their state key names
+const INPUT_FIELD_NAMES: Partial<Record<string, string>> = {
+  milestoneMonth: 'milestone_month',
+  exactReceiptMonth: 'exact_receipt_month',
+}
+
 interface UsePostHogTrackingReturn {
   trackedDispatch: (action: AppAction) => void
   handleTabSwitch: (tab: AppState['activeTab']) => void
   handleLoadExample: (hasSources: boolean, onConfirm: () => void) => void
+  trackMilestoneOpen: () => void
   resultsRef: React.RefObject<HTMLDivElement | null>
 }
 
@@ -84,7 +91,7 @@ export function usePostHogTracking(
     interactionTimerRef.current = setTimeout(() => {
       const field = action.type === 'UPDATE_SOURCE' && action.field === 'type'
         ? 'source_type'
-        : 'field' in action ? String(action.field) : action.type
+        : 'field' in action ? INPUT_FIELD_NAMES[String(action.field)] ?? String(action.field) : action.type
       posthog?.capture('calculator_interaction', {
         active_tab: state.activeTab,
         input_field: field,
@@ -106,5 +113,14 @@ export function usePostHogTracking(
     onConfirm()
   }, [posthog])
 
-  return { trackedDispatch, handleTabSwitch, handleLoadExample, resultsRef }
+  // Fires immediately, not debounced or gated on a first change: opening is a deliberate click
+  const trackMilestoneOpen = useCallback(() => {
+    posthog?.capture('calculator_interaction', {
+      active_tab: state.activeTab,
+      input_field: 'milestone_section_open',
+      source_count: state.fundingSources.length,
+    })
+  }, [posthog, state.activeTab, state.fundingSources.length])
+
+  return { trackedDispatch, handleTabSwitch, handleLoadExample, trackMilestoneOpen, resultsRef }
 }
