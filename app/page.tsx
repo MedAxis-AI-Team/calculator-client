@@ -21,7 +21,7 @@ export default function CalculatorPage() {
   useUrlHydration(dispatch)
 
   const { copiedBtn, handleShare, handleCopySummary } = useShareActions(state)
-  const { trackedDispatch, handleTabSwitch, handleLoadExample, resultsRef } = usePostHogTracking(state, dispatch)
+  const { trackedDispatch, handleTabSwitch, handleLoadExample, trackMilestoneOpen, resultsRef } = usePostHogTracking(state, dispatch)
 
   const isMobile = useMobile()
   const heroVariant = useFeatureFlagVariantKey('hero-subhead-test')
@@ -76,7 +76,7 @@ export default function CalculatorPage() {
             <FundingMixTab state={state} dispatch={trackedDispatch} onLoadExample={handleLoadExampleClick} />
           )}
           {state.activeTab === 'runway' && (
-            <RunwayTab state={state} dispatch={trackedDispatch} />
+            <RunwayTab state={state} dispatch={trackedDispatch} onMilestoneOpen={trackMilestoneOpen} />
           )}
         </div>
 

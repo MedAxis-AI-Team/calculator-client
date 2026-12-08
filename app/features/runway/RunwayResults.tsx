@@ -55,7 +55,7 @@ export default function RunwayResults({ result, currency }: Props) {
         />
       </div>
       <p className="runway-results__formula">
-        Runway = cash / (burn - inflows). Pending awards are modeled as cash received on the midpoint of your selected window.
+        Runway = cash / (burn - inflows). Pending awards are modeled as cash received on your expected receipt month, or the midpoint of your selected window.
       </p>
       <p className="runway-results__milestone">
         Use this to estimate whether your capital mix reaches your next regulatory, clinical, technical, or commercial milestone (e.g., Pre-IND / CTA, CE Mark or Health Canada submission, pilot readout, pivotal study, Phase 1/2 data).
@@ -70,7 +70,9 @@ function AwardScenarioCard({ scenario, currency }: { scenario: AwardScenario; cu
       <ResultCard
         label="Runway with pending award (scenario)"
         value={formatMonths(scenario.totalRunwayWithAward)}
-        sub={`If award arrives in ~${scenario.timingMidpoint} months`}
+        sub={scenario.isExact
+          ? `If award arrives in month ${scenario.timingMidpoint}`
+          : `If award arrives in ~${scenario.timingMidpoint} months`}
         accent="amber"
       />
     )
