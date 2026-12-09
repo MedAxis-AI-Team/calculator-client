@@ -12,6 +12,7 @@ const notPositiveResult: RunwayResult = {
   awardScenario: null,
   capitalTo18Months: null,
   capitalTo24Months: null,
+  milestone: null,
 }
 
 const validResult: RunwayResult = {
@@ -22,6 +23,7 @@ const validResult: RunwayResult = {
   awardScenario: null,
   capitalTo18Months: 410_000,
   capitalTo24Months: 680_000,
+  milestone: null,
 }
 
 const cashOutResult: RunwayResult = {
@@ -35,9 +37,11 @@ const cashOutResult: RunwayResult = {
     bridgeNeeded: 255_000,
     bridgeFundedRunway: 15.11,
     timingMidpoint: 9,
+    isExact: false,
   },
   capitalTo18Months: 660_000,
   capitalTo24Months: 930_000,
+  milestone: null,
 }
 
 describe('RunwayResults — null', () => {

@@ -90,7 +90,7 @@ describe('HYDRATE_FROM_URL', () => {
       currency: 'EUR',
       company: { preMoney: 5_000_000, founderOwnershipPct: 60 },
       fundingSources: [],
-      runway: { cashOnHand: 200_000, monthlyBurn: 30_000, monthlyInflows: 5_000, pendingAwardAmount: 0, pendingTiming: 'uncertain' },
+      runway: { cashOnHand: 200_000, monthlyBurn: 30_000, monthlyInflows: 5_000, pendingAwardAmount: 0, pendingTiming: 'uncertain', milestoneMonth: null, exactReceiptMonth: null },
     }
     const next = apply(INITIAL_STATE, { type: 'HYDRATE_FROM_URL', state: hydrated })
     expect(next.activeTab).toBe('runway')
@@ -103,5 +103,20 @@ describe('reducer default', () => {
   it('returns state unchanged for unknown action type', () => {
     const next = reducer(INITIAL_STATE, { type: 'UNKNOWN' } as unknown as AppAction)
     expect(next).toBe(INITIAL_STATE)
+  })
+})
+
+describe('milestone fields', () => {
+  it('SET_RUNWAY_FIELD can clear a month back to null', () => {
+    const set = apply(INITIAL_STATE, { type: 'SET_RUNWAY_FIELD', field: 'milestoneMonth', value: 12 })
+    expect(set.runway.milestoneMonth).toBe(12)
+    expect(apply(set, { type: 'SET_RUNWAY_FIELD', field: 'milestoneMonth', value: null }).runway.milestoneMonth).toBeNull()
+  })
+
+  it('LOAD_EXAMPLE resets both to null', () => {
+    const dirty = { ...INITIAL_STATE, runway: { ...INITIAL_STATE.runway, milestoneMonth: 12, exactReceiptMonth: 8 } }
+    const next = apply(dirty, { type: 'LOAD_EXAMPLE' })
+    expect(next.runway.milestoneMonth).toBeNull()
+    expect(next.runway.exactReceiptMonth).toBeNull()
   })
 })

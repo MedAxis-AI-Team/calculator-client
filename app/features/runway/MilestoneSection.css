@@ -1,0 +1,26 @@
+.milestone-section {
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--color-gray-light);
+  margin-top: 20px;
+}
+
+.milestone-section__summary {
+  cursor: pointer;
+  padding: 16px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-dark);
+}
+
+.milestone-section__body {
+  display: grid;
+  gap: var(--gap);
+  padding: 0 24px 24px;
+}
+
+.milestone-section__input { max-width: 320px; }
+
+@media (max-width: 480px) {
+  .milestone-section__input { max-width: none; }
+}

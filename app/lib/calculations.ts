@@ -1,5 +1,6 @@
-import type { FundingSource, Company, RunwayState, SourceBuckets, FundingMixResult, RunwayResult, AwardScenario, Currency } from './types'
-import { formatCurrency, formatDate } from './formatters'
+import type { FundingSource, Company, RunwayState, SourceBuckets, FundingMixResult, RunwayResult, AwardScenario, MilestoneResult, Currency } from './types'
+import { formatCurrency, formatDate, describeMilestone } from './formatters'
+import { toMonth } from './validators'
 
 /**
  * Aggregates raw funding sources into categorised buckets.
@@ -114,6 +115,7 @@ export function calculateRunway(runway: RunwayState): RunwayResult {
       awardScenario: null,
       capitalTo18Months: null,
       capitalTo24Months: null,
+      milestone: null,
     }
   }
 
@@ -124,29 +126,34 @@ export function calculateRunway(runway: RunwayState): RunwayResult {
   const capitalTo18Months = Math.max(0, 18 * netBurn - cashOnHand)
   const capitalTo24MonthsBase = Math.max(0, 24 * netBurn - cashOnHand)
 
-  const timingMidpoint = TIMING_MIDPOINTS[pendingTiming] ?? null
+  // An exact receipt month overrides the timing range, including 'uncertain'
+  const exactReceiptMonth = toMonth(runway.exactReceiptMonth)
+  const isExact = exactReceiptMonth !== null
+  const receiptMonth = exactReceiptMonth ?? TIMING_MIDPOINTS[pendingTiming] ?? null
   let awardScenario: AwardScenario | null = null
 
-  if (timingMidpoint !== null && pendingAwardAmount > 0) {
-    const cashAtAwardArrival = cashOnHand - timingMidpoint * netBurn
+  if (receiptMonth !== null && pendingAwardAmount > 0) {
+    const cashAtAwardArrival = cashOnHand - receiptMonth * netBurn
     if (cashAtAwardArrival <= 0) {
-      const bridgeNeeded = Math.max(0, timingMidpoint * netBurn - cashOnHand)
+      const bridgeNeeded = Math.max(0, receiptMonth * netBurn - cashOnHand)
       awardScenario = {
         type: 'CASH_OUT_BEFORE_AWARD',
         message: 'Cash out before pending award arrives. Primary runway excludes this grant.',
         bridgeNeeded,
-        bridgeFundedRunway: timingMidpoint + pendingAwardAmount / netBurn,
-        timingMidpoint,
+        bridgeFundedRunway: receiptMonth + pendingAwardAmount / netBurn,
+        timingMidpoint: receiptMonth,
+        isExact,
       }
     } else {
       const remainingAfterAward = (cashAtAwardArrival + pendingAwardAmount) / netBurn
       awardScenario = {
         type: 'AWARD_ON_SCHEDULE',
-        totalRunwayWithAward: timingMidpoint + remainingAfterAward,
-        timingMidpoint,
+        totalRunwayWithAward: receiptMonth + remainingAfterAward,
+        timingMidpoint: receiptMonth,
+        isExact,
       }
     }
-  } else if (pendingTiming === 'uncertain' && pendingAwardAmount > 0) {
+  } else if (receiptMonth === null && pendingAwardAmount > 0) {
     awardScenario = {
       type: 'TIMING_UNCERTAIN',
       message: 'Pending award excluded from projection (timing uncertain)',
@@ -155,7 +162,7 @@ export function calculateRunway(runway: RunwayState): RunwayResult {
   }
 
   const capitalTo24Months =
-    awardScenario?.type === 'AWARD_ON_SCHEDULE'
+    awardScenario?.type === 'AWARD_ON_SCHEDULE' && awardScenario.timingMidpoint <= 24
       ? Math.max(0, capitalTo24MonthsBase - pendingAwardAmount)
       : capitalTo24MonthsBase
 
@@ -167,6 +174,38 @@ export function calculateRunway(runway: RunwayState): RunwayResult {
     awardScenario,
     capitalTo18Months,
     capitalTo24Months,
+    milestone: calculateMilestone(runway, netBurn, receiptMonth),
+  }
+}
+
+/**
+ * Cash balance at the founder's milestone month, with and without the pending award.
+ * The bridge covers any shortfall before receipt and is treated as cash with no repayment.
+ */
+function calculateMilestone(runway: RunwayState, netBurn: number, receiptMonth: number | null): MilestoneResult | null {
+  const month = toMonth(runway.milestoneMonth)
+  if (month === null) return null
+
+  const { cashOnHand, pendingAwardAmount } = runway
+  const baselineBalance = cashOnHand - month * netBurn
+  const base = { month, baselineBalance }
+
+  if (pendingAwardAmount <= 0) return { ...base, award: { status: 'none' } }
+  if (receiptMonth === null) return { ...base, award: { status: 'uncertain' } }
+  if (receiptMonth > month) return { ...base, award: { status: 'after_milestone', receiptMonth } }
+
+  const cashAtReceipt = cashOnHand - receiptMonth * netBurn
+  const bridge = Math.max(0, -cashAtReceipt)
+  return {
+    ...base,
+    award: {
+      status: 'included',
+      receiptMonth,
+      awardAmount: pendingAwardAmount,
+      cashAtReceipt,
+      bridge,
+      withAwardBalance: baselineBalance + bridge + pendingAwardAmount,
+    },
   }
 }
 
@@ -266,6 +305,12 @@ export function generateCopySummary(
         lines.push(`| Monthly inflows | ${fmt(runwayState.monthlyInflows)} |`)
         lines.push(`| Net burn | ${fmt(runwayState.monthlyBurn - runwayState.monthlyInflows)} |`)
       }
+      if (runwayState.exactReceiptMonth != null) {
+        lines.push(`| Expected cash receipt month | ${runwayState.exactReceiptMonth} |`)
+      }
+      if (runwayState.milestoneMonth != null) {
+        lines.push(`| Months to milestone | ${runwayState.milestoneMonth} |`)
+      }
       lines.push('')
     }
 
@@ -300,7 +345,9 @@ export function generateCopySummary(
             if (runwayState?.pendingAwardAmount) {
               lines.push(`| Award amount | ${fmt(runwayState.pendingAwardAmount)} |`)
             }
-            lines.push(`| Timing midpoint | ${scenario.timingMidpoint} months |`)
+            lines.push(scenario.isExact
+              ? `| Expected cash receipt | Month ${scenario.timingMidpoint} |`
+              : `| Timing midpoint | ${scenario.timingMidpoint} months |`)
             lines.push(`| **Total runway with award** | **${scenario.totalRunwayWithAward.toFixed(1)} months** |`)
             lines.push('')
           } else if (scenario.type === 'CASH_OUT_BEFORE_AWARD') {
@@ -313,6 +360,15 @@ export function generateCopySummary(
             lines.push(`> *Pending award excluded from projection — timing uncertain. If funded: ${scenario.ifAwardedMonths.toFixed(1)} months total runway.*`)
             lines.push('')
           }
+        }
+
+        if (runwayResult.milestone) {
+          const m = describeMilestone(runwayResult.milestone, currency)
+          lines.push(`### Cash at Your Milestone (month ${runwayResult.milestone.month})`)
+          lines.push('')
+          lines.push(`**${m.baseline}** *(current cash only)*`)
+          for (const note of m.notes) lines.push(`> ${note}`)
+          lines.push('')
         }
       }
     }

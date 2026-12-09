@@ -30,6 +30,8 @@ export interface RunwayState {
   monthlyInflows: number
   pendingAwardAmount: number
   pendingTiming: PendingTiming
+  milestoneMonth: number | null
+  exactReceiptMonth: number | null
 }
 
 export interface AppState {
@@ -67,9 +69,21 @@ export type FundingMixResult =
     }
 
 export type AwardScenario =
-  | { type: 'AWARD_ON_SCHEDULE'; totalRunwayWithAward: number; timingMidpoint: number }
-  | { type: 'CASH_OUT_BEFORE_AWARD'; message: string; bridgeNeeded: number; bridgeFundedRunway: number; timingMidpoint: number }
+  | { type: 'AWARD_ON_SCHEDULE'; totalRunwayWithAward: number; timingMidpoint: number; isExact: boolean }
+  | { type: 'CASH_OUT_BEFORE_AWARD'; message: string; bridgeNeeded: number; bridgeFundedRunway: number; timingMidpoint: number; isExact: boolean }
   | { type: 'TIMING_UNCERTAIN'; message: string; ifAwardedMonths: number }
+
+export type MilestoneAward =
+  | { status: 'none' }
+  | { status: 'uncertain' }
+  | { status: 'after_milestone'; receiptMonth: number }
+  | { status: 'included'; receiptMonth: number; awardAmount: number; cashAtReceipt: number; bridge: number; withAwardBalance: number }
+
+export interface MilestoneResult {
+  month: number
+  baselineBalance: number
+  award: MilestoneAward
+}
 
 export type RunwayResult =
   | {
@@ -81,6 +95,7 @@ export type RunwayResult =
       awardScenario: null
       capitalTo18Months: null
       capitalTo24Months: null
+      milestone: null
     }
   | {
       error: null
@@ -90,6 +105,7 @@ export type RunwayResult =
       awardScenario: AwardScenario | null
       capitalTo18Months: number
       capitalTo24Months: number
+      milestone: MilestoneResult | null
     }
 
 export type AppAction =
@@ -101,5 +117,5 @@ export type AppAction =
   | { type: 'UPDATE_SOURCE'; id: string; field: 'type'; value: FundingSourceType }
   | { type: 'UPDATE_SOURCE'; id: string; field: 'amount'; value: number }
   | { type: 'LOAD_EXAMPLE' }
-  | { type: 'SET_RUNWAY_FIELD'; field: keyof RunwayState; value: number | string }
+  | { type: 'SET_RUNWAY_FIELD'; field: keyof RunwayState; value: number | string | null }
   | { type: 'HYDRATE_FROM_URL'; state: AppState }

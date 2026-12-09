@@ -8,6 +8,11 @@ const VALID_TYPES: FundingSourceType[] = [
   'rd_tax_credit', 'foundation_award', 'operating_revenue',
 ]
 
+/** Returns a whole month in [1, 60], or null for anything else (missing, blank, fractional, out of range). */
+export function toMonth(v: unknown): number | null {
+  return Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 60 ? (v as number) : null
+}
+
 /**
  * Parses and validates a base64-encoded shared state string from the URL `model` param.
  * Returns `null` if the payload is malformed, has an unknown version, or contains invalid enum values —
@@ -33,7 +38,11 @@ export function parseSharedState(raw: string): AppState | null {
     const runway = s['runway'] as Record<string, unknown> | undefined
     if (!VALID_TIMINGS.includes(runway?.['pendingTiming'] as PendingTiming)) return null
 
-    return s as unknown as AppState
+    // Optional fields added after v1 shipped: normalise rather than reject, so legacy links still load
+    return {
+      ...s,
+      runway: { ...runway, milestoneMonth: toMonth(runway?.['milestoneMonth']), exactReceiptMonth: toMonth(runway?.['exactReceiptMonth']) },
+    } as unknown as AppState
   } catch {
     return null
   }

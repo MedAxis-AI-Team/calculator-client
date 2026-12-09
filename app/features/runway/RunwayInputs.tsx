@@ -1,5 +1,6 @@
 import type { RunwayState, PendingTiming, Currency, AppAction } from '../../lib/types'
 import CurrencyInput from '../../components/CurrencyInput'
+import MonthInput from '../../components/MonthInput'
 import './RunwayInputs.css'
 
 const TIMING_OPTIONS: { value: PendingTiming; label: string }[] = [
@@ -16,7 +17,7 @@ interface Props {
 }
 
 export default function RunwayInputs({ runway, currency, dispatch }: Props) {
-  function setField(field: keyof RunwayState, value: number | string) {
+  function setField(field: keyof RunwayState, value: number | string | null) {
     dispatch({ type: 'SET_RUNWAY_FIELD', field, value })
   }
 
@@ -53,6 +54,9 @@ export default function RunwayInputs({ runway, currency, dispatch }: Props) {
               ))}
             </select>
           </div>
+          <MonthInput label="Expected cash receipt month" value={runway.exactReceiptMonth} onChange={v => setField('exactReceiptMonth', v)}
+            hint="Enter the month you expect grant cash to be available for project costs."
+          />
         </div>
         <p className="runway-inputs__award-note">
           Pending awards are shown as a secondary scenario — not included in your primary runway.
