@@ -1,4 +1,5 @@
 import type { AppState, AppAction } from '../../lib/types'
+import { useDebounced } from '../../hooks/useDebounced'
 import Faq from '../../components/Faq'
 import CompanyBasics from './CompanyBasics'
 import FundingSourcesList from './FundingSourcesList'
@@ -25,8 +26,9 @@ interface Props {
 
 export default function FundingMixTab({ state, dispatch, onLoadExample }: Props) {
   const { company, fundingSources, currency } = state
-  const buckets = aggregateSources(fundingSources)
-  const mix = calculateFundingMix(company, buckets)
+  // Figures wait for a pause in typing so they count once to the final number
+  const buckets = aggregateSources(useDebounced(fundingSources))
+  const mix = calculateFundingMix(useDebounced(company), buckets)
 
   return (
     <div>

@@ -1,4 +1,5 @@
 import type { AppState, AppAction } from '../../lib/types'
+import { useDebounced } from '../../hooks/useDebounced'
 import Faq from '../../components/Faq'
 import RunwayInputs from './RunwayInputs'
 import RunwayResults from './RunwayResults'
@@ -32,7 +33,8 @@ interface Props {
 }
 
 export default function RunwayTab({ state, dispatch, onMilestoneOpen }: Props) {
-  const result = calculateRunway(state.runway)
+  // Figures wait for a pause in typing so they count once to the final number
+  const result = calculateRunway(useDebounced(state.runway))
   return (
     <div>
       <RunwayInputs runway={state.runway} currency={state.currency} dispatch={dispatch} />

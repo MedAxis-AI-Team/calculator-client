@@ -86,3 +86,18 @@ test('explanations open and close as an FAQ', async ({ page }) => {
   await question.click()
   await expect(formula).toHaveCount(0)
 })
+
+test('a changed figure counts through the values in between', async ({ page }) => {
+  await page.goto('/?s=tr')
+  const figure = page.locator('.result-card', { hasText: 'Capital needed: 18 months' }).locator('.result-card__value')
+  await expect(figure).toHaveText('$410K')
+  const seen = figure.evaluate(el => new Promise<string[]>(resolve => {
+    const values: string[] = []
+    new MutationObserver(() => values.push(el.textContent ?? '')).observe(el, { childList: true, subtree: true, characterData: true })
+    setTimeout(() => resolve(values), 1500)
+  }))
+  await page.getByLabel('Monthly burn').fill('60000')
+  const values = await seen
+  expect(new Set(values).size).toBeGreaterThan(5)
+  expect(values.at(-1)).toBe('$680K')
+})

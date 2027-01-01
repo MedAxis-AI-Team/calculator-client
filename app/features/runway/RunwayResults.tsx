@@ -23,12 +23,15 @@ export default function RunwayResults({ result, currency }: Props) {
     )
   }
 
+  const money = (n: number) => formatCurrency(Math.round(n), currency)
+
   return (
     <section className="runway-results">
       <div className="runway-results__primary">
         <ResultCard
           label="Current runway"
-          value={formatMonths(result.currentRunwayMonths)}
+          value={result.currentRunwayMonths}
+          format={formatMonths}
         />
         {result.awardScenario && <AwardScenarioCard scenario={result.awardScenario} currency={currency} />}
         {result.cashOutDate && (
@@ -39,12 +42,14 @@ export default function RunwayResults({ result, currency }: Props) {
         )}
         <ResultCard
           label="Capital needed: 18 months"
-          value={formatCurrency(result.capitalTo18Months, currency)}
+          value={result.capitalTo18Months}
+          format={money}
           sub="Additional capital to reach 18-month milestone, excluding pending awards"
         />
         <ResultCard
           label="Capital needed: 24 months"
-          value={formatCurrency(result.capitalTo24Months, currency)}
+          value={result.capitalTo24Months}
+          format={money}
           sub="Additional capital to reach 24-month milestone, excluding pending awards"
         />
       </div>
@@ -57,7 +62,8 @@ function AwardScenarioCard({ scenario, currency }: { scenario: AwardScenario; cu
     return (
       <ResultCard
         label="Runway with pending award (scenario)"
-        value={formatMonths(scenario.totalRunwayWithAward)}
+        value={scenario.totalRunwayWithAward}
+        format={formatMonths}
         sub={scenario.isExact
           ? `If award arrives in month ${scenario.timingMidpoint}`
           : `If award arrives in ~${scenario.timingMidpoint} months`}
@@ -69,7 +75,8 @@ function AwardScenarioCard({ scenario, currency }: { scenario: AwardScenario; cu
     return (
       <ResultCard
         label="Warning: cash out before award arrives"
-        value={formatCurrency(scenario.bridgeNeeded, currency)}
+        value={scenario.bridgeNeeded}
+        format={n => formatCurrency(Math.round(n), currency)}
         sub={`Bridge needed to reach award timing (${scenario.timingMidpoint} mo). If funded: ${formatMonths(scenario.bridgeFundedRunway)} total.`}
         accent="warning"
       />
@@ -78,7 +85,8 @@ function AwardScenarioCard({ scenario, currency }: { scenario: AwardScenario; cu
   return (
     <ResultCard
       label="Pending award: timing uncertain"
-      value={formatMonths(scenario.ifAwardedMonths)}
+      value={scenario.ifAwardedMonths}
+      format={formatMonths}
       sub="Excluded from primary runway. Shown only if award arrives."
       accent="amber"
     />

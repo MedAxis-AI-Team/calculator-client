@@ -23,7 +23,7 @@ button, input, a, .button, .select__trigger, .form-field__input, .source-row__am
   animation: appear 0.24s ease backwards;
 }
 
-.fade, .result-card__value, .result-card__sub { animation: fade-in 0.24s ease; }
+.fade { animation: fade-in 0.24s ease; }
 
 .menu[data-state="open"] { animation: appear 0.16s ease; }
 .menu[data-state="closed"] { animation: leave 0.14s ease; }

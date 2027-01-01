@@ -3,7 +3,7 @@ import { Collapsible } from 'radix-ui'
 import type { AppAction, Currency, RunwayResult, RunwayState } from '../../lib/types'
 import MonthInput from '../../components/MonthInput'
 import ResultCard from '../../components/ResultCard'
-import { describeMilestone } from '../../lib/formatters'
+import { describeBalance, describeMilestone } from '../../lib/formatters'
 import './MilestoneSection.css'
 
 interface Props {
@@ -45,7 +45,7 @@ export default function MilestoneSection({ runway, result, currency, dispatch, o
           />
         </div>
         {milestone && text && (
-          <ResultCard label={`Cash at your milestone (month ${milestone.month})`} value={text.baseline} sub="Current cash only">
+          <ResultCard label={`Cash at your milestone (month ${milestone.month})`} value={milestone.baselineBalance} format={n => describeBalance(Math.round(n), currency)} sub="Current cash only">
             {text.notes.map(note => <span key={note} className="result-card__sub">{note}</span>)}
           </ResultCard>
         )}

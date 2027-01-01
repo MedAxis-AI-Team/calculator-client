@@ -28,6 +28,7 @@
   font-weight: 700;
   color: var(--color-dark);
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .result-card--amber .result-card__value { color: var(--color-amber-text); }
