@@ -211,12 +211,13 @@ describe('Edge — runway boundary conditions', () => {
     expect(result.awardScenario.bridgeFundedRunway).toBeCloseTo(15.11, 1)
   })
 
-  it('capitalTo24Months is reduced by award when AWARD_ON_SCHEDULE', () => {
+  it('capitalTo24Months ignores an on-schedule award', () => {
     const result = calculateRunway(runway(400_000, 45_000, 0, 275_000, '3-6'))
     expect(result.error).toBeNull()
     if (result.error !== null) return
     expect(result.awardScenario?.type).toBe('AWARD_ON_SCHEDULE')
-    expect(result.capitalTo24Months).toBe(405_000)
+    expect(result.capitalTo18Months).toBe(410_000)
+    expect(result.capitalTo24Months).toBe(680_000)
   })
 
   it('TIMING_UNCERTAIN scenario when pendingTiming is uncertain', () => {
@@ -432,11 +433,10 @@ describe('Milestone projection (Asana QA fixture: $400K cash, $45K burn, $275K a
     expect(result.capitalTo24Months).toBe(680_000)
   })
 
-  it('award on schedule after month 24 is not counted in the 24-month card', () => {
-    const result = calculateRunway(runway(400_000, 10_000, 0, 275_000, 'uncertain', null, 30))
+  it.each([8, 9])('award in month %i leaves both capital figures at their baseline', month => {
+    const result = fixture(month)
     if (result.error !== null) throw new Error('expected result')
-    expect(result.awardScenario?.type).toBe('AWARD_ON_SCHEDULE')
-    expect(result.capitalTo24Months).toBe(0)
+    expect([result.capitalTo18Months, result.capitalTo24Months]).toEqual([410_000, 680_000])
   })
 
   it('exact month overrides uncertain timing for the award scenario', () => {

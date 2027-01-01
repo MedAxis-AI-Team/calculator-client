@@ -40,18 +40,12 @@ export default function RunwayResults({ result, currency }: Props) {
         <ResultCard
           label="Capital needed — 18 months"
           value={formatCurrency(result.capitalTo18Months, currency)}
-          sub="Additional capital to reach 18-month milestone"
+          sub="Additional capital to reach 18-month milestone, excluding pending awards"
         />
         <ResultCard
           label="Capital needed — 24 months"
           value={formatCurrency(result.capitalTo24Months, currency)}
-          sub={
-            result.awardScenario?.type === 'AWARD_ON_SCHEDULE'
-              ? 'Includes pending award (on-schedule)'
-              : result.awardScenario?.type === 'TIMING_UNCERTAIN'
-              ? 'Pending award excluded — timing uncertain'
-              : 'Additional capital to reach 24-month milestone'
-          }
+          sub="Additional capital to reach 24-month milestone, excluding pending awards"
         />
       </div>
       <p className="runway-results__formula">

@@ -124,7 +124,8 @@ export function calculateRunway(runway: RunwayState): RunwayResult {
   cashOutDate.setDate(cashOutDate.getDate() + Math.round(currentRunwayMonths * 30.4))
 
   const capitalTo18Months = Math.max(0, 18 * netBurn - cashOnHand)
-  const capitalTo24MonthsBase = Math.max(0, 24 * netBurn - cashOnHand)
+  // Pending awards are deliberately excluded from both capital-needed figures (overrides context/001/calculations.js)
+  const capitalTo24Months = Math.max(0, 24 * netBurn - cashOnHand)
 
   // An exact receipt month overrides the timing range, including 'uncertain'
   const exactReceiptMonth = toMonth(runway.exactReceiptMonth)
@@ -160,11 +161,6 @@ export function calculateRunway(runway: RunwayState): RunwayResult {
       ifAwardedMonths: currentRunwayMonths + pendingAwardAmount / netBurn,
     }
   }
-
-  const capitalTo24Months =
-    awardScenario?.type === 'AWARD_ON_SCHEDULE' && awardScenario.timingMidpoint <= 24
-      ? Math.max(0, capitalTo24MonthsBase - pendingAwardAmount)
-      : capitalTo24MonthsBase
 
   return {
     error: null,
