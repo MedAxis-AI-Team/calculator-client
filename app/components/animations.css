@@ -4,8 +4,8 @@
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes modal-in { from { opacity: 0; scale: 0.96; } }
 @keyframes modal-out { to { opacity: 0; scale: 0.96; } }
-@keyframes expand { from { height: 0; opacity: 0; } to { height: var(--radix-collapsible-content-height); } }
-@keyframes collapse { from { height: var(--radix-collapsible-content-height); } to { height: 0; opacity: 0; } }
+@keyframes expand { from { height: 0; } to { height: var(--radix-collapsible-content-height); } }
+@keyframes collapse { from { height: var(--radix-collapsible-content-height); } to { height: 0; } }
 
 button, input, a, .button, .select__trigger, .form-field__input, .source-row__amount, .menu__item, .result-card {
   transition: color 0.18s, background-color 0.18s, border-color 0.18s, opacity 0.18s, box-shadow 0.18s;
@@ -32,9 +32,10 @@ button, input, a, .button, .select__trigger, .form-field__input, .source-row__am
 .modal__overlay[data-state="open"] { animation: fade-in 0.2s ease; }
 .modal__overlay[data-state="closed"] { animation: fade-out 0.16s ease; }
 
+/* Open and close must share timing, or switching accordion items makes the box dip and rebound */
 .collapsible__content { overflow: hidden; }
-.collapsible__content[data-state="open"] { animation: expand 0.24s ease; }
-.collapsible__content[data-state="closed"] { animation: collapse 0.2s ease; }
+.collapsible__content[data-state="open"] { animation: expand 0.2s cubic-bezier(0.33, 1, 0.68, 1); }
+.collapsible__content[data-state="closed"] { animation: collapse 0.2s cubic-bezier(0.33, 1, 0.68, 1); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
