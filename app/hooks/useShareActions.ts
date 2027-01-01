@@ -2,35 +2,24 @@ import { useState } from 'react'
 import { usePostHog } from 'posthog-js/react'
 import type { AppState } from '../lib/types'
 import { aggregateSources, calculateFundingMix, calculateRunway, generateCopySummary } from '../lib/calculations'
-import { encodeState } from '../lib/validators'
-import { INITIAL_STATE } from '../lib/reducer'
+import { encodeShareCode } from '../lib/shareCode'
+import { isCompanyDirty, isRunwayDirty } from '../lib/reducer'
 
-function isRunwayDirty(state: AppState): boolean {
-  return JSON.stringify(state.runway) !== JSON.stringify(INITIAL_STATE.runway)
-}
+export type Copied = 'link' | 'summary' | null
 
-type CopiedBtn = 'share' | 'summary' | null
-
-interface UseShareActionsReturn {
-  copiedBtn: CopiedBtn
-  handleShare: () => Promise<void>
-  handleEmail: () => void
-  handleCopySummary: () => Promise<void>
-}
-
-export function useShareActions(state: AppState): UseShareActionsReturn {
-  const [copiedBtn, setCopiedBtn] = useState<CopiedBtn>(null)
+export function useShareActions(state: AppState) {
+  const [copied, setCopied] = useState<Copied>(null)
+  /** Text the founder has to copy by hand because the clipboard was refused */
+  const [manualCopy, setManualCopy] = useState<string | null>(null)
   const posthog = usePostHog()
 
   function shareUrl(): string {
-    const url = new URL(window.location.href)
-    url.searchParams.set('model', encodeState(state))
-    return url.toString()
+    const { origin, pathname } = window.location
+    return `${origin}${pathname}?s=${encodeShareCode(state)}`
   }
 
   function summaryText(): string {
-    const companyDirty = JSON.stringify(state.company) !== JSON.stringify(INITIAL_STATE.company)
-    const hasFunding = state.fundingSources.length > 0 || companyDirty
+    const hasFunding = state.fundingSources.length > 0 || isCompanyDirty(state)
     const buckets = aggregateSources(state.fundingSources)
     const dirty = isRunwayDirty(state)
     return generateCopySummary(
@@ -55,44 +44,38 @@ export function useShareActions(state: AppState): UseShareActionsReturn {
     })
   }
 
-  function showCopied(which: CopiedBtn) {
-    setCopiedBtn(which)
-    setTimeout(() => setCopiedBtn(null), 1500)
+  async function copy(text: string, which: Exclude<Copied, null>): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      setManualCopy(text)
+      return false
+    }
+    setCopied(which)
+    setTimeout(() => setCopied(null), 1500)
+    return true
   }
 
   async function handleShare() {
-    const url = shareUrl()
-    try {
-      await navigator.clipboard.writeText(url)
-      trackShare('link')
-      showCopied('share')
-    } catch {
-      window.prompt('Copy this URL to share:', url)
-    }
+    if (await copy(shareUrl(), 'link')) trackShare('link')
   }
 
   function handleEmail() {
-    const subject = encodeURIComponent('My funding mix model')
+    const subject = encodeURIComponent('My funding summary')
     window.open(`mailto:?subject=${subject}&body=${encodeURIComponent(summaryText())}`, '_self')
     trackShare('email')
   }
 
   async function handleCopySummary() {
-    const text = summaryText()
-    try {
-      await navigator.clipboard.writeText(text)
-      const buckets = aggregateSources(state.fundingSources)
-      posthog?.capture('copy_summary_click', {
-        active_tab: state.activeTab,
-        includes_runway: isRunwayDirty(state) && !calculateRunway(state.runway).error,
-        has_safe_note: buckets.safe_note_estimate > 0,
-        source_count: state.fundingSources.length,
-      })
-      showCopied('summary')
-    } catch {
-      window.prompt('Copy this summary:', text)
-    }
+    if (!(await copy(summaryText(), 'summary'))) return
+    const buckets = aggregateSources(state.fundingSources)
+    posthog?.capture('copy_summary_click', {
+      active_tab: state.activeTab,
+      includes_runway: isRunwayDirty(state) && !calculateRunway(state.runway).error,
+      has_safe_note: buckets.safe_note_estimate > 0,
+      source_count: state.fundingSources.length,
+    })
   }
 
-  return { copiedBtn, handleShare, handleEmail, handleCopySummary }
+  return { copied, manualCopy, clearManualCopy: () => setManualCopy(null), summaryText, handleShare, handleEmail, handleCopySummary }
 }

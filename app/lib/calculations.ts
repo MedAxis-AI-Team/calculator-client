@@ -222,57 +222,60 @@ export function generateCopySummary(
   const fmt = (v: number) => formatCurrency(v, currency)
   const pct = (v: number) => `${v.toFixed(1)}%`
   const months = (v: number) => `${v.toFixed(1)} months`
-  const lines: string[] = ['MedAxis AI Funding Mix Summary']
+  const lines: string[] = [
+    'MedAxis AI Funding Summary',
+    'A planning snapshot from our Funding Mix Calculator: where the money comes from and how long it lasts.',
+  ]
 
   const funding: string[] = []
   if (buckets.totalCapitalRaised > 0) {
-    const split = [
-      buckets.totalDilutive > 0 ? `dilutive ${fmt(buckets.totalDilutive)}` : '',
-      buckets.grant_like > 0 ? `non-dilutive ${fmt(buckets.grant_like)}` : '',
-    ].filter(Boolean).join(', ')
-    funding.push(`Raised: ${fmt(buckets.totalCapitalRaised)} (${split})`)
+    funding.push(`Money raised: ${fmt(buckets.totalCapitalRaised)}.`)
+    if (buckets.totalDilutive > 0) funding.push(`From equity, SAFE or notes (investors get a share): ${fmt(buckets.totalDilutive)}.`)
+    if (buckets.grant_like > 0) funding.push(`From grants and credits (no shares given up): ${fmt(buckets.grant_like)}.`)
   }
-  if (buckets.operating_cash > 0) funding.push(`Operating revenue: ${fmt(buckets.operating_cash)}`)
+  if (buckets.operating_cash > 0) funding.push(`Operating revenue: ${fmt(buckets.operating_cash)}.`)
   if (fundingMix && !fundingMix.error) {
-    funding.push(`Founder ownership: ${pct(company.founderOwnershipPct)} before, ${pct(fundingMix.actualFounderOwnershipPct)} after (${fmt(company.preMoney)} pre-money)`)
+    funding.push(`Founders own ${pct(company.founderOwnershipPct)} today and ${pct(fundingMix.actualFounderOwnershipPct)} after this round, at a ${fmt(company.preMoney)} pre-money valuation.`)
     if (fundingMix.founderOwnershipPreservedPts > 0) {
-      funding.push(`Ownership preserved vs. all equity: +${fundingMix.founderOwnershipPreservedPts.toFixed(1)} pts`)
+      funding.push(`Using grants instead of equity keeps founders ${fundingMix.founderOwnershipPreservedPts.toFixed(1)} points more ownership.`)
     }
     if (fundingMix.hasSafeNote) {
-      funding.push(`Estimated dilution if SAFE/note converts: ~${pct(fundingMix.estimatedCombinedDilutionPct)}`)
+      funding.push(`If the SAFE or note converts, total dilution would be about ${pct(fundingMix.estimatedCombinedDilutionPct)}.`)
     }
   }
-  if (funding.length > 0) lines.push('', 'Funding', ...funding)
+  if (funding.length > 0) lines.push('', 'FUNDING', 'How much is coming in and what founders keep.', ...funding)
 
   if (runwayState && runwayResult) {
     const netBurn = runwayState.monthlyBurn - runwayState.monthlyInflows
-    lines.push('', 'Runway', `Cash ${fmt(runwayState.cashOnHand)}, monthly burn ${fmt(runwayState.monthlyBurn)}${runwayState.monthlyInflows > 0 ? `, net burn ${fmt(netBurn)}` : ''}`)
+    lines.push('', 'RUNWAY', 'How long the cash lasts at the current spending rate.')
+    lines.push(`Cash today: ${fmt(runwayState.cashOnHand)}. Spending each month: ${fmt(runwayState.monthlyBurn)}.`)
+    if (runwayState.monthlyInflows > 0) lines.push(`After money coming in, the monthly burn is ${fmt(netBurn)}.`)
 
     if (runwayResult.error === 'NET_BURN_NOT_POSITIVE') {
-      lines.push(runwayResult.message)
+      lines.push(`${runwayResult.message}.`)
     } else {
-      const cashOut = runwayResult.cashOutDate ? ` (cash out ${formatDate(runwayResult.cashOutDate)})` : ''
-      lines.push(`Runway: ${months(runwayResult.currentRunwayMonths)}${cashOut}`)
-      lines.push(`Capital needed: ${fmt(runwayResult.capitalTo18Months)} for 18 months, ${fmt(runwayResult.capitalTo24Months)} for 24 months`)
+      const cashOut = runwayResult.cashOutDate ? `, running out around ${formatDate(runwayResult.cashOutDate)}` : ''
+      lines.push(`The cash lasts ${months(runwayResult.currentRunwayMonths)}${cashOut}.`)
+      lines.push(`Extra money needed to last 18 months: ${fmt(runwayResult.capitalTo18Months)}. To last 24 months: ${fmt(runwayResult.capitalTo24Months)}. Pending awards are not counted in these two.`)
 
       const award = fmt(runwayState.pendingAwardAmount)
       const scenario = runwayResult.awardScenario
       if (scenario?.type === 'AWARD_ON_SCHEDULE') {
-        const when = scenario.isExact ? `in month ${scenario.timingMidpoint}` : `in ~${scenario.timingMidpoint} months`
-        lines.push(`With ${award} award ${when}: ${months(scenario.totalRunwayWithAward)}`)
+        const when = scenario.isExact ? `in month ${scenario.timingMidpoint}` : `in about ${scenario.timingMidpoint} months`
+        lines.push(`If the ${award} award arrives ${when}, the cash lasts ${months(scenario.totalRunwayWithAward)}.`)
       } else if (scenario?.type === 'CASH_OUT_BEFORE_AWARD') {
-        lines.push(`Cash runs out before the ${award} award. Bridge needed: ${fmt(scenario.bridgeNeeded)} (if secured: ${months(scenario.bridgeFundedRunway)})`)
+        lines.push(`The cash runs out before the ${award} award arrives. A bridge of ${fmt(scenario.bridgeNeeded)} is needed, and with it the cash lasts ${months(scenario.bridgeFundedRunway)}.`)
       } else if (scenario?.type === 'TIMING_UNCERTAIN') {
-        lines.push(`Pending ${award} award excluded (timing uncertain). If funded: ${months(scenario.ifAwardedMonths)}`)
+        lines.push(`The ${award} award is not counted because its timing is uncertain. If it is funded, the cash lasts ${months(scenario.ifAwardedMonths)}.`)
       }
 
       if (runwayResult.milestone) {
         const m = describeMilestone(runwayResult.milestone, currency)
-        lines.push(`Month ${runwayResult.milestone.month} milestone (current cash only): ${m.baseline}`, ...m.notes)
+        lines.push('', `MILESTONE (month ${runwayResult.milestone.month})`, `With current cash only: ${m.baseline}.`, ...m.notes)
       }
     }
   }
 
-  lines.push('', `Open this model: ${url}`, 'Planning estimate only, not legal or financial advice.')
+  lines.push('', 'Open the full numbers:', url, '', 'For planning only, not legal or financial advice.')
   return lines.join('\n')
 }

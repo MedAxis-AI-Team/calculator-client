@@ -12,7 +12,7 @@ const INPUT_FIELD_NAMES: Partial<Record<string, string>> = {
 interface UsePostHogTrackingReturn {
   trackedDispatch: (action: AppAction) => void
   handleTabSwitch: (tab: AppState['activeTab']) => void
-  handleLoadExample: (hasSources: boolean, onConfirm: () => void) => void
+  trackLoadExample: () => void
   trackMilestoneOpen: () => void
   resultsRef: React.RefObject<HTMLDivElement | null>
 }
@@ -105,12 +105,8 @@ export function usePostHogTracking(
     posthog?.capture('tab_switch', { tab })
   }, [dispatch, posthog])
 
-  const handleLoadExample = useCallback((hasSources: boolean, onConfirm: () => void) => {
+  const trackLoadExample = useCallback(() => {
     posthog?.capture('load_example_click', { example: 'typical_early_stage' })
-    if (hasSources) {
-      if (!window.confirm('This will overwrite your current numbers with the example scenario. Continue?')) return
-    }
-    onConfirm()
   }, [posthog])
 
   // Fires immediately, not debounced or gated on a first change: opening is a deliberate click
@@ -122,5 +118,5 @@ export function usePostHogTracking(
     })
   }, [posthog, state.activeTab, state.fundingSources.length])
 
-  return { trackedDispatch, handleTabSwitch, handleLoadExample, trackMilestoneOpen, resultsRef }
+  return { trackedDispatch, handleTabSwitch, trackLoadExample, trackMilestoneOpen, resultsRef }
 }

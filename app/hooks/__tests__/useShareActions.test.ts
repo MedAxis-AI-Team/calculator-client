@@ -15,38 +15,38 @@ describe('useShareActions', () => {
     window.history.replaceState(null, '', '/')
   })
 
-  it('starts with no button in copied state', () => {
+  it('starts with nothing copied', () => {
     const { result } = renderHook(() => useShareActions(INITIAL_STATE))
-    expect(result.current.copiedBtn).toBeNull()
+    expect(result.current.copied).toBeNull()
   })
 
-  it('handleShare writes encoded URL to clipboard and sets copiedBtn', async () => {
+  it('handleShare writes encoded URL to clipboard and reports what was copied', async () => {
     const { result } = renderHook(() => useShareActions(INITIAL_STATE))
 
     await act(async () => { await result.current.handleShare() })
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      expect.stringContaining('?model='),
+      expect.stringContaining('?s=tf'),
     )
-    expect(result.current.copiedBtn).toBe('share')
+    expect(result.current.copied).toBe('link')
   })
 
-  it('handleCopySummary writes text to clipboard and sets copiedBtn', async () => {
+  it('handleCopySummary writes text to clipboard and reports what was copied', async () => {
     const { result } = renderHook(() => useShareActions(INITIAL_STATE))
 
     await act(async () => { await result.current.handleCopySummary() })
 
     expect(navigator.clipboard.writeText).toHaveBeenCalled()
-    expect(result.current.copiedBtn).toBe('summary')
+    expect(result.current.copied).toBe('summary')
   })
 
-  it('handleShare falls back to window.prompt on clipboard failure', async () => {
+  it('offers the link for manual copying when the clipboard is refused', async () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'))
-    const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue(null)
 
     const { result } = renderHook(() => useShareActions(INITIAL_STATE))
     await act(async () => { await result.current.handleShare() })
 
-    expect(promptSpy).toHaveBeenCalled()
+    expect(result.current.manualCopy).toContain('?s=tf')
+    expect(result.current.copied).toBeNull()
   })
 })
