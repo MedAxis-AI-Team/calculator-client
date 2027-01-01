@@ -105,10 +105,11 @@ export function calculateRunway(runway: RunwayState): RunwayResult {
   const { cashOnHand, monthlyBurn, monthlyInflows, pendingAwardAmount, pendingTiming } = runway
   const netBurn = monthlyBurn - monthlyInflows
 
-  if (netBurn <= 0) {
+  // A cleared field reads as 0, which would otherwise report unlimited runway
+  if (netBurn <= 0 || !monthlyBurn) {
     return {
-      error: 'NET_BURN_NOT_POSITIVE',
-      message: 'Runway not limited at current net burn',
+      error: monthlyBurn ? 'NET_BURN_NOT_POSITIVE' : 'NO_MONTHLY_BURN',
+      message: monthlyBurn ? 'Runway not limited at current net burn' : 'Enter your monthly burn to see your runway',
       netBurn,
       currentRunwayMonths: Infinity,
       cashOutDate: null,
@@ -248,10 +249,11 @@ export function generateCopySummary(
   if (runwayState && runwayResult) {
     const netBurn = runwayState.monthlyBurn - runwayState.monthlyInflows
     lines.push('', 'RUNWAY', 'How long the cash lasts at the current spending rate.')
-    lines.push(`Cash today: ${fmt(runwayState.cashOnHand)}. Spending each month: ${fmt(runwayState.monthlyBurn)}.`)
-    if (runwayState.monthlyInflows > 0) lines.push(`After money coming in, the monthly burn is ${fmt(netBurn)}.`)
+    const spending = runwayState.monthlyBurn ? ` Spending each month: ${fmt(runwayState.monthlyBurn)}.` : ''
+    lines.push(`Cash today: ${fmt(runwayState.cashOnHand)}.${spending}`)
+    if (runwayState.monthlyBurn && runwayState.monthlyInflows > 0) lines.push(`After money coming in, the monthly burn is ${fmt(netBurn)}.`)
 
-    if (runwayResult.error === 'NET_BURN_NOT_POSITIVE') {
+    if (runwayResult.error !== null) {
       lines.push(`${runwayResult.message}.`)
     } else {
       const cashOut = runwayResult.cashOutDate ? `, running out around ${formatDate(runwayResult.cashOutDate)}` : ''

@@ -11,13 +11,14 @@ interface Props {
 export default function RunwayResults({ result, currency }: Props) {
   if (!result) return null
 
-  if (result.error === 'NET_BURN_NOT_POSITIVE') {
+  if (result.error !== null) {
+    const missing = result.error === 'NO_MONTHLY_BURN'
     return (
       <div className="runway-results">
         <ResultCard
           label="Runway status"
-          value="Not limited"
-          sub="Monthly inflows meet or exceed burn, so runway is not constrained"
+          value={missing ? 'Monthly burn needed' : 'Not limited'}
+          sub={missing ? result.message : 'Monthly inflows meet or exceed burn, so runway is not constrained'}
         />
       </div>
     )

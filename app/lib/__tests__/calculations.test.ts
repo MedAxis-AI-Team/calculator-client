@@ -83,6 +83,11 @@ describe('Scenario E: cash out before award (6-12 mo timing)', () => {
 })
 
 describe('Scenario F: net burn not positive', () => {
+  it('asks for monthly burn when it is blank, with or without inflows', () => {
+    expect(calculateRunway(runway(400_000, 0)).error).toBe('NO_MONTHLY_BURN')
+    expect(calculateRunway(runway(400_000, 0, 10_000)).error).toBe('NO_MONTHLY_BURN')
+  })
+
   it('returns NET_BURN_NOT_POSITIVE when burn equals inflows', () => {
     const result = calculateRunway(runway(400_000, 45_000, 45_000))
     expect(result.error).toBe('NET_BURN_NOT_POSITIVE')

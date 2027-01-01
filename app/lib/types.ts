@@ -87,7 +87,7 @@ export interface MilestoneResult {
 
 export type RunwayResult =
   | {
-      error: 'NET_BURN_NOT_POSITIVE'
+      error: 'NET_BURN_NOT_POSITIVE' | 'NO_MONTHLY_BURN'
       message: string
       netBurn: number
       currentRunwayMonths: number
