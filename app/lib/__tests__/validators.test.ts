@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { encodeState, parseSharedState } from '../validators'
+import { encodeState, parseSharedState, parseAmount, parseMonths } from '../validators'
 import { INITIAL_STATE } from '../reducer'
 import type { AppState } from '../types'
 
@@ -115,5 +115,25 @@ describe('parseSharedState — milestone fields', () => {
     expect(decoded).not.toBeNull()
     expect(decoded?.runway.milestoneMonth).toBeNull()
     expect(decoded?.runway.exactReceiptMonth).toBeNull()
+  })
+})
+
+describe('parseAmount', () => {
+  it.each([
+    ['1,200,000.50', 1_200_001], ['1.2M', 1_200_000], ['250K', 250_000], ['$400,000', 400_000],
+    ['45,000.75', 45_001], ['CA$ 1.5m', 1_500_000], ['£500', 500], ['.5k', 500],
+  ])('reads %s', (raw, expected) => {
+    expect(parseAmount(raw)).toBe(expected)
+  })
+
+  it.each(['', '1,2', '1.200,50', '12,00,000', '-5', '1e6', '1.2MM', 'abc', '$'])('rejects "%s"', raw => {
+    expect(parseAmount(raw)).toBeNull()
+  })
+})
+
+describe('parseMonths', () => {
+  it('accepts whole numbers only', () => {
+    expect(parseMonths(' 12 ')).toBe(12)
+    for (const raw of ['8.5', '8.', '', '-1', '1e2']) expect(parseMonths(raw)).toBeNull()
   })
 })
