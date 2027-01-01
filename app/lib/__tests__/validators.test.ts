@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { encodeState, parseSharedState, parseAmount, parseMonths } from '../validators'
+import { parseSharedState, parseAmount, parseMonths } from '../validators'
+import { encodeState } from './legacyLink'
 import { INITIAL_STATE } from '../reducer'
 import type { AppState } from '../types'
 

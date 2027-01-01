@@ -1,16 +1,22 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
+import { NumericFormat } from 'react-number-format'
+import { parseAmount, parseMonths, parsePercent } from '../lib/validators'
 import './FormField.css'
 
+const PARSERS = { money: parseAmount, months: parseMonths, percent: parsePercent }
+
+const HELP = {
+  money: 'Enter an amount like 1,200,000 or 1.2M.',
+  months: 'Enter a whole number of months, from 1 to 60.',
+  percent: 'Enter a percentage from 0 to 100.',
+}
+
 interface Props {
+  kind: keyof typeof PARSERS
   value: number | null
-  /** Text shown while the field is not being edited */
-  display: string
-  parse: (raw: string) => number | null
   onChange: (n: number | null) => void
-  /** Value to apply while the text is unreadable; omit to fall back to the value from before editing */
-  invalidValue?: null
-  errorMessage: (keptDisplay: string) => string
-  onValidBlur?: () => void
+  prefix?: string
+  onBlur?: () => void
   label?: string
   hint?: string
   ariaLabel?: string
@@ -19,67 +25,77 @@ interface Props {
 }
 
 /**
- * Text input for money and month values that reports unreadable entries instead of
- * silently dropping characters, which is what masked inputs do with "1.2M" or "8.5".
+ * NumericFormat groups digits while typing and blocks everything else. Left alone it would also strip
+ * characters out of pasted text ("1.2M" became 12), so pastes are read as a whole and rejected if unclear.
  */
 export default function NumberField({
-  value, display, parse, onChange, invalidValue, errorMessage, onValidBlur,
-  label, hint, ariaLabel, className = 'form-field__input', placeholder,
+  kind, value, onChange, prefix, onBlur, label, hint, ariaLabel, className = 'form-field__input', placeholder,
 }: Props) {
   const id = useId()
-  const valueBeforeEdit = useRef(value)
   // `for` ties the typed text to the value it produced, so an outside change (example, shared link) discards it
   const [draft, setDraft] = useState<{ text: string; for: number | null } | null>(null)
-  const [showError, setShowError] = useState(false)
-  const text = draft && draft.for === value ? draft.text : null
-  const isInvalid = (t: string) => t.trim() !== '' && parse(t) === null
+  const [error, setError] = useState<string | null>(null)
+  const typed = draft && draft.for === value ? draft.text : null
+  const shown = typed ?? (value === null ? '' : String(value))
 
-  function handleChange(next: string) {
-    setShowError(false)
-    const parsed = next.trim() === '' ? null : parse(next)
-    const applied = isInvalid(next) ? (invalidValue === undefined ? value : invalidValue) : parsed
-    setDraft({ text: next, for: applied })
-    if (applied !== value) onChange(applied)
+  function commit(next: number | null) {
+    setDraft(null)
+    setError(null)
+    if (next !== value) onChange(next)
   }
 
-  function handleBlur() {
-    if (text === null || !isInvalid(text)) {
-      setDraft(null)
-      onValidBlur?.()
-      return
-    }
-    const kept = invalidValue === undefined ? valueBeforeEdit.current : invalidValue
-    setDraft({ text, for: kept })
-    setShowError(true)
-    if (kept !== value) onChange(kept)
+  function handlePaste(e: React.ClipboardEvent<HTMLInputElement>) {
+    const pasted = e.clipboardData.getData('text').trim()
+    if (/^\d+$/.test(pasted)) return
+    e.preventDefault()
+    const parsed = PARSERS[kind](pasted)
+    if (parsed !== null) return commit(parsed)
+    const kept = value === null ? 'nothing' : `${prefix ?? ''}${value.toLocaleString('en-US')}`
+    setError(`"${pasted}" was not pasted. ${HELP[kind]}${kind === 'money' ? ` Results still use ${kept}.` : ''}`)
   }
 
-  const error = showError && text !== null ? errorMessage(display) : null
+  // "1.2" followed by M expands in place, so shorthand works without letters ever showing in the field
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (kind !== 'money' || e.ctrlKey || e.metaKey || !/^[km]$/i.test(e.key)) return
+    e.preventDefault()
+    const expanded = parseAmount(e.currentTarget.value + e.key)
+    if (expanded !== null) commit(expanded)
+  }
 
   return (
     <div className="form-field">
       {label && <label className="form-field__label" htmlFor={id}>{label}</label>}
-      <input
+      <NumericFormat
         id={id}
-        type="text"
-        inputMode="decimal"
         className={className}
-        value={text ?? display}
+        value={shown}
+        valueIsNumericString
+        prefix={prefix}
+        suffix={kind === 'percent' ? '%' : undefined}
+        thousandSeparator={kind === 'money'}
+        // months keeps decimals so "8.5" is shown as an error instead of silently turning into 85
+        decimalScale={kind === 'money' ? 2 : kind === 'percent' ? 1 : undefined}
+        allowNegative={false}
+        inputMode="decimal"
         placeholder={placeholder}
         aria-label={ariaLabel}
         aria-invalid={error !== null}
         aria-describedby={error ? `${id}-error` : undefined}
-        onFocus={e => {
-          valueBeforeEdit.current = value
-          if (text !== null) return
-          // Edit the bare number: typing into "$400,000" would otherwise produce broken comma grouping
-          const plain = value === null || display === '' ? '' : String(value)
-          e.currentTarget.value = plain
-          e.currentTarget.select()
-          setDraft({ text: plain, for: value })
+        onPaste={handlePaste}
+        onKeyDown={handleKeyDown}
+        onValueChange={({ value: text }, { source }) => {
+          if (source !== 'event') return
+          const invalid = kind === 'months' && text.includes('.')
+          const next = text === '' || invalid ? null : kind === 'money' ? Math.round(Number(text)) : Number(text)
+          setDraft({ text, for: next })
+          setError(null)
+          if (next !== value) onChange(next)
         }}
-        onChange={e => handleChange(e.target.value)}
-        onBlur={handleBlur}
+        onBlur={() => {
+          if (kind === 'months' && typed?.includes('.')) return setError(HELP.months)
+          setDraft(null)
+          onBlur?.()
+        }}
       />
       {error && <span id={`${id}-error`} role="alert" className="form-field__error">{error}</span>}
       {hint && <span className="form-field__hint">{hint}</span>}

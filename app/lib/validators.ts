@@ -24,6 +24,13 @@ export function parseAmount(raw: string): number | null {
   return Math.round(Number(match[1].replaceAll(',', '')) * multiplier)
 }
 
+/** Reads a percentage from 0 to 100, rounded to one decimal; anything else returns null. */
+export function parsePercent(raw: string): number | null {
+  const match = raw.trim().match(/^(\d+(?:\.\d*)?)\s*%?$/)
+  const n = match ? Math.round(Number(match[1]) * 10) / 10 : null
+  return n !== null && n <= 100 ? n : null
+}
+
 /** Reads a whole number of months; decimals and anything non-numeric return null. */
 export function parseMonths(raw: string): number | null {
   return /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : null
@@ -62,9 +69,4 @@ export function parseSharedState(raw: string): AppState | null {
   } catch {
     return null
   }
-}
-
-/** Serialises app state to a base64 string suitable for the URL `model` param. */
-export function encodeState(state: AppState): string {
-  return btoa(JSON.stringify({ version: 1, ...state }))
 }

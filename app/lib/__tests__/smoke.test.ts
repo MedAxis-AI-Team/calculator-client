@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { reducer, INITIAL_STATE } from '../reducer'
 import { aggregateSources, calculateFundingMix, calculateRunway, generateCopySummary } from '../calculations'
-import { encodeState, parseSharedState } from '../validators'
+import { parseSharedState } from '../validators'
+import { encodeState } from './legacyLink'
 import { formatMonths, formatCurrency } from '../formatters'
 import type { AppState } from '../types'
 

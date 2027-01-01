@@ -1,5 +1,4 @@
 import NumberField from './NumberField'
-import { parseMonths } from '../lib/validators'
 
 interface Props {
   label?: string
@@ -13,16 +12,13 @@ export default function MonthInput({ value, onChange, ...field }: Props) {
   return (
     <NumberField
       {...field}
+      kind="months"
       value={value}
-      display={value === null ? '' : String(value)}
-      parse={parseMonths}
+      placeholder="Month"
       onChange={onChange}
-      invalidValue={null}
-      errorMessage={() => 'Enter a whole number of months, from 1 to 60.'}
-      onValidBlur={() => {
+      onBlur={() => {
         if (value !== null && (value < 1 || value > 60)) onChange(Math.min(60, Math.max(1, value)))
       }}
-      placeholder="Month"
     />
   )
 }

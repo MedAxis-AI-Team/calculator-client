@@ -1,7 +1,6 @@
 import NumberField from './NumberField'
 import type { Currency } from '../lib/types'
 import { getCurrencySymbol } from '../lib/formatters'
-import { parseAmount } from '../lib/validators'
 
 interface Props {
   label?: string
@@ -18,12 +17,11 @@ export default function CurrencyInput({ value, currency, onChange, ...field }: P
   return (
     <NumberField
       {...field}
-      value={value}
-      display={value === 0 ? '' : `${prefix}${value.toLocaleString('en-US')}`}
-      parse={parseAmount}
-      onChange={n => onChange(n ?? 0)}
-      errorMessage={kept => `Enter an amount like 1,200,000 or 1.2M. Results still use ${kept || `${prefix}0`}.`}
+      kind="money"
+      value={value === 0 ? null : value}
+      prefix={prefix}
       placeholder={`${prefix}0`}
+      onChange={n => onChange(n ?? 0)}
     />
   )
 }
