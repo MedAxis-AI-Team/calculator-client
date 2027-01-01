@@ -1,4 +1,5 @@
 import type { FundingMixResult, SourceBuckets, Currency } from '../../lib/types'
+import InfoTip from '../../components/InfoTip'
 import ResultCard from '../../components/ResultCard'
 import StackedBar from './StackedBar'
 import { formatCurrency, formatPct } from '../../lib/formatters'
@@ -59,9 +60,10 @@ export default function FundingResults({ mix, buckets, currency }: Props) {
           />
         )}
       </div>
-      <p className="funding-results__disclaimer">
-        Primary ownership metric uses priced equity only. SAFE/note dilution is an estimate and excluded from the primary metric.
-      </p>
+      <InfoTip title="How ownership is calculated">
+        <p>Primary ownership metric uses priced equity only.</p>
+        <p>SAFE/note dilution is an estimate and excluded from the primary metric.</p>
+      </InfoTip>
     </section>
   )
 }
