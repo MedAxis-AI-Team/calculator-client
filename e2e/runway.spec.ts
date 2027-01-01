@@ -40,3 +40,39 @@ test.describe('Runway tab — navigation', () => {
     await expect(page.getByText(/Monthly burn/i)).toBeVisible()
   })
 })
+
+test.describe('Runway tab — typed and pasted values', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('tab', { name: /Runway/i }).click()
+  })
+
+  test('money fields accept decimals and K/M, and reject ambiguous text', async ({ page }) => {
+    const burn = page.getByLabel('Monthly burn')
+    await burn.fill('45,000.75')
+    await burn.blur()
+    await expect(burn).toHaveValue('$45,001')
+    await burn.click()
+    await burn.press('ControlOrMeta+a')
+    await burn.pressSequentially('1,2')
+    await burn.blur()
+    await expect(page.getByRole('alert').filter({ hasText: 'Results still use $45,001' })).toBeVisible()
+  })
+
+  test('8.5 months is an error whether typed or pasted', async ({ page }) => {
+    const receipt = page.getByLabel('Expected cash receipt month')
+    for (const enter of [() => receipt.pressSequentially('8.5'), () => receipt.fill('8.5')]) {
+      await receipt.fill('')
+      await enter()
+      await receipt.blur()
+      await expect(receipt).toHaveValue('8.5')
+      await expect(page.getByRole('alert').filter({ hasText: 'whole number of months' })).toBeVisible()
+    }
+  })
+
+  test('award timing dropdown updates the scenario', async ({ page }) => {
+    await page.getByRole('combobox', { name: 'Expected timing' }).click()
+    await page.getByRole('option', { name: '3–6 months' }).click()
+    await expect(page.getByText('If award arrives in ~4.5 months')).toBeVisible()
+  })
+})

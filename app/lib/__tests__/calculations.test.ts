@@ -250,28 +250,42 @@ describe('generateCopySummary', () => {
   const co: Company = { preMoney: 8_000_000, founderOwnershipPct: 75 }
   const url = 'https://calculator.medaxisai.org'
 
-  it('returns a partial markdown summary even when fundingMix has an error', () => {
+  it('returns a partial summary even when fundingMix has an error', () => {
     const buckets = aggregateSources([])
     const result = generateCopySummary(co, buckets, { error: 'NO_PRE_MONEY' }, null, url)
     expect(result).toContain('MedAxis AI')
     expect(result).toContain(url)
-    expect(result).not.toContain('Ownership & Dilution')
+    expect(result).not.toContain('Founder ownership')
   })
 
   it('omits the runway section when runwayResult and runwayState are both null', () => {
     const buckets = aggregateSources([src('equity', 1_000_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, null, url)
-    expect(result).not.toContain('## Runway')
+    expect(result).not.toContain('Runway')
     expect(result).toContain(url)
+  })
+
+  it('leaves out company values when fundingMix is null', () => {
+    const rs = runway(400_000, 45_000)
+    const result = generateCopySummary(co, aggregateSources([]), null, calculateRunway(rs), url, 'USD', rs)
+    expect(result).not.toContain('pre-money')
+    expect(result).not.toContain('\nFunding\n')
+    expect(result).toContain('Runway: 8.9 months')
+  })
+
+  it('is plain text with no markdown syntax', () => {
+    const rs = runway(400_000, 45_000, 0, 275_000, '3-6')
+    const buckets = aggregateSources([src('equity', 1_000_000), src('safe', 500_000)])
+    const result = generateCopySummary(co, buckets, calculateFundingMix(co, buckets), calculateRunway(rs), url, 'USD', rs)
+    expect(result).not.toMatch(/[|#*>]|\]\(|\u2014/)
   })
 
   it('includes SAFE/note row and disclaimer when safe_note_estimate > 0', () => {
     const buckets = aggregateSources([src('equity', 1_000_000), src('safe', 500_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, null, url)
-    expect(result).toContain('SAFE / convertible note')
-    expect(result).toContain('estimates only')
+    expect(result).toContain('SAFE/note converts')
   })
 
   it('formats amounts under $1K using toLocaleString', () => {
@@ -281,16 +295,13 @@ describe('generateCopySummary', () => {
     expect(result).toContain('$500')
   })
 
-  it('includes AWARD_ON_SCHEDULE table with timing and total runway', () => {
+  it('includes AWARD_ON_SCHEDULE line with timing and total runway', () => {
     const rs = runway(400_000, 45_000, 0, 275_000, '3-6')
     const runwayResult = calculateRunway(rs)
     const buckets = aggregateSources([src('equity', 1_000_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, runwayResult, url, 'USD', rs)
-    expect(result).toContain('Pending Award Scenario')
-    expect(result).toContain('Total runway with award')
-    expect(result).toContain('Award amount')
-    expect(result).toContain('4.5 months')
+    expect(result).toContain('With $275K award in ~4.5 months')
   })
 
   it('includes CASH_OUT_BEFORE_AWARD warning with bridge amount and funded runway', () => {
@@ -299,9 +310,9 @@ describe('generateCopySummary', () => {
     const buckets = aggregateSources([src('equity', 1_000_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, runwayResult, url, 'USD', rs)
-    expect(result).toContain('Cash out before award')
-    expect(result).toContain('Bridge funding needed')
-    expect(result).toContain('bridge secured')
+    expect(result).toContain('Cash runs out before the $275K award')
+    expect(result).toContain('Bridge needed')
+    expect(result).toContain('if secured')
   })
 
   it('includes TIMING_UNCERTAIN note with ifAwardedMonths', () => {
@@ -314,22 +325,20 @@ describe('generateCopySummary', () => {
     expect(result).toContain('15.0 months')
   })
 
-  it('includes total modeled cash line when operating_cash > 0', () => {
+  it('includes an operating revenue line when operating_cash > 0', () => {
     const buckets = aggregateSources([src('equity', 1_000_000), src('operating_revenue', 200_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, null, url)
-    expect(result).toContain('Total modeled cash')
-    expect(result).toContain('operating revenue excluded from dilution math')
+    expect(result).toContain('Operating revenue: $200K')
   })
 
-  it('includes monthly inflows row when inflows > 0', () => {
+  it('includes net burn when inflows > 0', () => {
     const rs = runway(400_000, 45_000, 10_000)
     const runwayResult = calculateRunway(rs)
     const buckets = aggregateSources([src('equity', 1_000_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, runwayResult, url, 'USD', rs)
-    expect(result).toContain('Monthly inflows')
-    expect(result).toContain('Net burn')
+    expect(result).toContain('net burn $35K')
   })
 
   it('includes NET_BURN_NOT_POSITIVE message in runway section', () => {
@@ -474,7 +483,7 @@ describe('generateCopySummary — milestone', () => {
 
   it('mirrors bridge wording and conditional label', () => {
     const text = summarize(runway(400_000, 45_000, 0, 275_000, 'uncertain', 12, 11))
-    expect(text).toContain('Cash at Your Milestone (month 12)')
+    expect(text).toContain('Month 12 milestone')
     expect(text).toContain('$140K still needed')
     expect(text).toContain('With a $95K bridge and the $275K award in month 11: $230K remaining.')
     expect(text).toContain('Conditional on raising the bridge and receiving the award as modeled.')
@@ -490,6 +499,6 @@ describe('generateCopySummary — milestone', () => {
   })
 
   it('omits the milestone section when no milestone is set', () => {
-    expect(summarize(runway(400_000, 45_000, 0, 275_000, 'uncertain', null, 8))).not.toContain('Cash at Your Milestone')
+    expect(summarize(runway(400_000, 45_000, 0, 275_000, 'uncertain', null, 8))).not.toContain('milestone (current cash')
   })
 })

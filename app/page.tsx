@@ -7,11 +7,12 @@ import { useFeatureFlagVariantKey } from 'posthog-js/react'
 import type { Currency } from './lib/types'
 import Tabs from './components/Tabs'
 import CurrencySelector from './components/CurrencySelector'
+import ShareMenu from './components/ShareMenu'
 import FundingMixTab from './features/funding/FundingMixTab'
 import RunwayTab from './features/runway/RunwayTab'
 import FooterCTA from './layouts/FooterCTA'
 
-import { useMobile, useUrlHydration, useShareActions, usePostHogTracking } from './hooks'
+import { useUrlHydration, useShareActions, usePostHogTracking } from './hooks'
 import { reducer, INITIAL_STATE } from './lib/reducer'
 import './page.css'
 
@@ -20,10 +21,9 @@ export default function CalculatorPage() {
 
   useUrlHydration(dispatch)
 
-  const { copiedBtn, handleShare, handleCopySummary } = useShareActions(state)
+  const { copiedBtn, handleShare, handleEmail, handleCopySummary } = useShareActions(state)
   const { trackedDispatch, handleTabSwitch, handleLoadExample, trackMilestoneOpen, resultsRef } = usePostHogTracking(state, dispatch)
 
-  const isMobile = useMobile()
   const heroVariant = useFeatureFlagVariantKey('hero-subhead-test')
   const heroSub = heroVariant === 'diversification'
     ? 'Model your non-dilutive funding mix. See exactly how grants and tax credits reduce your equity ask and extend your runway.'
@@ -55,18 +55,7 @@ export default function CalculatorPage() {
         </div>
 
         <div className="page-actions">
-          <button
-            className={`page-actions__btn${copiedBtn === 'share' ? ' page-actions__btn--copied' : ''}`}
-            onClick={handleShare}
-          >
-            {copiedBtn === 'share' ? 'Copied!' : isMobile ? 'Share' : 'Share URL'}
-          </button>
-          <button
-            className={`page-actions__btn${copiedBtn === 'summary' ? ' page-actions__btn--copied' : ''}`}
-            onClick={handleCopySummary}
-          >
-            {copiedBtn === 'summary' ? 'Copied!' : isMobile ? 'Copy' : 'Copy Summary'}
-          </button>
+          <ShareMenu copied={copiedBtn} onCopyLink={handleShare} onEmail={handleEmail} onCopySummary={handleCopySummary} />
         </div>
 
         <Tabs activeTab={state.activeTab} onSwitch={handleTabSwitch} />

@@ -1,55 +1,45 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-// Regression: "Share URL" and "Copy Summary" buttons previously gave no visual
-// feedback after a successful clipboard write — users saw nothing happen.
-// These tests verify the `copiedBtn` state change: buttons show "Copied!" after
-// a click and revert to their original label once the 1.5 s timeout fires.
+// Regression: sharing once gave no feedback, then the same "Copied!" for both actions.
+// The Share button must name which thing was copied, then revert after 1.5 s.
 
 vi.mock('posthog-js/react', () => ({ usePostHog: () => null, useFeatureFlagVariantKey: () => null }))
 
 const { default: CalculatorPage } = await import('../../page')
 
-beforeEach(() => {
-  Object.defineProperty(navigator, 'clipboard', {
-    value: { writeText: vi.fn().mockResolvedValue(undefined) },
-    configurable: true,
-    writable: true,
-  })
-})
+async function choose(item: RegExp) {
+  const user = userEvent.setup()
+  render(<CalculatorPage />)
+  await user.click(screen.getByRole('button', { name: 'Share' }))
+  await user.click(screen.getByRole('button', { name: item }))
+}
 
-describe('Share URL button — copy feedback', () => {
-  it('shows "Copied!" after a successful clipboard write', async () => {
-    const user = userEvent.setup()
-    render(<CalculatorPage />)
-    await user.click(screen.getByRole('button', { name: 'Share URL' }))
-    expect(await screen.findByRole('button', { name: 'Copied!' })).toBeInTheDocument()
-  })
-
-  it('reverts to "Share URL" after 1.5 seconds', async () => {
-    const user = userEvent.setup()
-    render(<CalculatorPage />)
-    await user.click(screen.getByRole('button', { name: 'Share URL' }))
-    await screen.findByRole('button', { name: 'Copied!' })
-    // Wait for the real 1.5 s setTimeout to fire
-    await screen.findByRole('button', { name: 'Share URL' }, { timeout: 2500 })
+describe('Share menu', () => {
+  it.each([
+    [/^Copy link/, 'Link copied'],
+    [/^Copy summary/, 'Summary copied'],
+  ])('%s reports "%s" and then reverts', async (item, label) => {
+    await choose(item)
+    expect(await screen.findByRole('button', { name: label })).toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Share' }, { timeout: 2500 })
   }, 4000)
-})
 
-describe('Copy Summary button — copy feedback', () => {
-  it('shows "Copied!" after a successful clipboard write', async () => {
-    const user = userEvent.setup()
-    render(<CalculatorPage />)
-    await user.click(screen.getByRole('button', { name: 'Copy Summary' }))
-    expect(await screen.findByRole('button', { name: 'Copied!' })).toBeInTheDocument()
+  it('Email opens a mailto draft carrying the summary and link', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    await choose(/^Email/)
+    const href = decodeURIComponent(String(open.mock.calls[0][0]))
+    expect(href).toMatch(/^mailto:\?subject=/)
+    expect(href).toContain('Open this model:')
+    expect(href).toContain('model=')
   })
 
-  it('reverts to "Copy Summary" after 1.5 seconds', async () => {
+  it('closes on Escape', async () => {
     const user = userEvent.setup()
     render(<CalculatorPage />)
-    await user.click(screen.getByRole('button', { name: 'Copy Summary' }))
-    await screen.findByRole('button', { name: 'Copied!' })
-    await screen.findByRole('button', { name: 'Copy Summary' }, { timeout: 2500 })
-  }, 4000)
+    await user.click(screen.getByRole('button', { name: 'Share' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('button', { name: /^Copy link/ })).toBeNull()
+  })
 })

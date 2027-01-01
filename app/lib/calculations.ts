@@ -206,13 +206,14 @@ function calculateMilestone(runway: RunwayState, netBurn: number, receiptMonth: 
 }
 
 /**
- * Builds a plain-text copy summary for clipboard sharing.
- * Returns an empty string when `fundingMix.error` is set — callers must guard before displaying.
+ * Builds the short plain-text summary used by Copy summary and Email.
+ * Pass `fundingMix` as null to leave out company values the founder never touched,
+ * and `runwayResult` / `runwayState` as null to leave out an untouched runway.
  */
 export function generateCopySummary(
   company: Company,
   buckets: SourceBuckets,
-  fundingMix: FundingMixResult,
+  fundingMix: FundingMixResult | null,
   runwayResult: RunwayResult | null,
   url: string,
   currency: Currency = 'USD',
@@ -220,164 +221,58 @@ export function generateCopySummary(
 ): string {
   const fmt = (v: number) => formatCurrency(v, currency)
   const pct = (v: number) => `${v.toFixed(1)}%`
-  const generated = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  const months = (v: number) => `${v.toFixed(1)} months`
+  const lines: string[] = ['MedAxis AI Funding Mix Summary']
 
-  const lines: string[] = []
-
-  lines.push('# MedAxis AI — Funding Mix Summary')
-  lines.push('')
-  lines.push(`*Generated ${generated} · For strategic planning only — not legal or financial advice.*`)
-  lines.push('')
-  lines.push('---')
-  lines.push('')
-
-  // Funding sources
-  if (buckets.totalModeledCash > 0) {
-    lines.push('## Funding Sources')
-    lines.push('')
-    lines.push('| Type | Amount |')
-    lines.push('|---|---|')
-    if (buckets.priced_equity > 0)      lines.push(`| Priced equity | ${fmt(buckets.priced_equity)} |`)
-    if (buckets.safe_note_estimate > 0) lines.push(`| SAFE / convertible note | ${fmt(buckets.safe_note_estimate)} |`)
-    if (buckets.grant_like > 0)         lines.push(`| Grant / non-dilutive | ${fmt(buckets.grant_like)} |`)
-    if (buckets.operating_cash > 0)     lines.push(`| Operating revenue | ${fmt(buckets.operating_cash)} |`)
-    lines.push('')
-    lines.push(`**Total capital raised:** ${fmt(buckets.totalCapitalRaised)}`)
-    if (buckets.operating_cash > 0) {
-      lines.push(`**Total modeled cash:** ${fmt(buckets.totalModeledCash)} *(operating revenue excluded from dilution math)*`)
-    }
-    const breakdown: string[] = []
-    if (buckets.totalDilutive > 0)    breakdown.push(`Dilutive: ${fmt(buckets.totalDilutive)}`)
-    if (buckets.totalNonDilutive > 0) breakdown.push(`Non-dilutive: ${fmt(buckets.totalNonDilutive)}`)
-    if (breakdown.length > 0) lines.push(`*${breakdown.join(' · ')}*`)
-    lines.push('')
-    lines.push('---')
-    lines.push('')
+  const funding: string[] = []
+  if (buckets.totalCapitalRaised > 0) {
+    const split = [
+      buckets.totalDilutive > 0 ? `dilutive ${fmt(buckets.totalDilutive)}` : '',
+      buckets.grant_like > 0 ? `non-dilutive ${fmt(buckets.grant_like)}` : '',
+    ].filter(Boolean).join(', ')
+    funding.push(`Raised: ${fmt(buckets.totalCapitalRaised)} (${split})`)
   }
-
-  // Ownership & dilution
-  if (!fundingMix.error) {
-    lines.push('## Ownership & Dilution')
-    lines.push('')
-    lines.push('| Metric | Value |')
-    lines.push('|---|---|')
-    lines.push(`| Pre-money valuation | ${fmt(company.preMoney)} |`)
-    lines.push(`| Founder ownership entering | ${pct(company.founderOwnershipPct)} |`)
-    lines.push(`| Actual dilution (priced equity only) | ${pct(fundingMix.actualDilutionPct)} |`)
-    lines.push(`| **Founder ownership after raise** | **${pct(fundingMix.actualFounderOwnershipPct)}** |`)
-    lines.push(`| Post-money valuation | ${fmt(fundingMix.actualPostMoneyValuation)} |`)
+  if (buckets.operating_cash > 0) funding.push(`Operating revenue: ${fmt(buckets.operating_cash)}`)
+  if (fundingMix && !fundingMix.error) {
+    funding.push(`Founder ownership: ${pct(company.founderOwnershipPct)} before, ${pct(fundingMix.actualFounderOwnershipPct)} after (${fmt(company.preMoney)} pre-money)`)
     if (fundingMix.founderOwnershipPreservedPts > 0) {
-      lines.push(`| Ownership preserved vs. all-equity scenario | +${fundingMix.founderOwnershipPreservedPts.toFixed(1)} pts |`)
+      funding.push(`Ownership preserved vs. all equity: +${fundingMix.founderOwnershipPreservedPts.toFixed(1)} pts`)
     }
-    if (fundingMix.illustrativeValuePreserved > 0) {
-      lines.push(`| Illustrative equity value preserved | ~${fmt(fundingMix.illustrativeValuePreserved)} |`)
-    }
-    if (fundingMix.nonDilutiveSharePct > 0) {
-      lines.push(`| Non-dilutive share of raise | ${pct(fundingMix.nonDilutiveSharePct)} |`)
-    }
-    lines.push('')
     if (fundingMix.hasSafeNote) {
-      lines.push(`> *Estimated combined dilution if SAFE/note converts: ~${pct(fundingMix.estimatedCombinedDilutionPct)}. SAFE/note amounts are estimates only and excluded from the primary ownership metric.*`)
-      lines.push('')
+      funding.push(`Estimated dilution if SAFE/note converts: ~${pct(fundingMix.estimatedCombinedDilutionPct)}`)
     }
-    lines.push('---')
-    lines.push('')
+  }
+  if (funding.length > 0) lines.push('', 'Funding', ...funding)
+
+  if (runwayState && runwayResult) {
+    const netBurn = runwayState.monthlyBurn - runwayState.monthlyInflows
+    lines.push('', 'Runway', `Cash ${fmt(runwayState.cashOnHand)}, monthly burn ${fmt(runwayState.monthlyBurn)}${runwayState.monthlyInflows > 0 ? `, net burn ${fmt(netBurn)}` : ''}`)
+
+    if (runwayResult.error === 'NET_BURN_NOT_POSITIVE') {
+      lines.push(runwayResult.message)
+    } else {
+      const cashOut = runwayResult.cashOutDate ? ` (cash out ${formatDate(runwayResult.cashOutDate)})` : ''
+      lines.push(`Runway: ${months(runwayResult.currentRunwayMonths)}${cashOut}`)
+      lines.push(`Capital needed: ${fmt(runwayResult.capitalTo18Months)} for 18 months, ${fmt(runwayResult.capitalTo24Months)} for 24 months`)
+
+      const award = fmt(runwayState.pendingAwardAmount)
+      const scenario = runwayResult.awardScenario
+      if (scenario?.type === 'AWARD_ON_SCHEDULE') {
+        const when = scenario.isExact ? `in month ${scenario.timingMidpoint}` : `in ~${scenario.timingMidpoint} months`
+        lines.push(`With ${award} award ${when}: ${months(scenario.totalRunwayWithAward)}`)
+      } else if (scenario?.type === 'CASH_OUT_BEFORE_AWARD') {
+        lines.push(`Cash runs out before the ${award} award. Bridge needed: ${fmt(scenario.bridgeNeeded)} (if secured: ${months(scenario.bridgeFundedRunway)})`)
+      } else if (scenario?.type === 'TIMING_UNCERTAIN') {
+        lines.push(`Pending ${award} award excluded (timing uncertain). If funded: ${months(scenario.ifAwardedMonths)}`)
+      }
+
+      if (runwayResult.milestone) {
+        const m = describeMilestone(runwayResult.milestone, currency)
+        lines.push(`Month ${runwayResult.milestone.month} milestone (current cash only): ${m.baseline}`, ...m.notes)
+      }
+    }
   }
 
-  // Runway
-  const hasRunway = runwayState !== null || runwayResult !== null
-  if (hasRunway) {
-    lines.push('## Runway')
-    lines.push('')
-
-    if (runwayState) {
-      lines.push('### Inputs')
-      lines.push('')
-      lines.push('| | |')
-      lines.push('|---|---|')
-      lines.push(`| Cash on hand | ${fmt(runwayState.cashOnHand)} |`)
-      lines.push(`| Monthly burn | ${fmt(runwayState.monthlyBurn)} |`)
-      if (runwayState.monthlyInflows > 0) {
-        lines.push(`| Monthly inflows | ${fmt(runwayState.monthlyInflows)} |`)
-        lines.push(`| Net burn | ${fmt(runwayState.monthlyBurn - runwayState.monthlyInflows)} |`)
-      }
-      if (runwayState.exactReceiptMonth != null) {
-        lines.push(`| Expected cash receipt month | ${runwayState.exactReceiptMonth} |`)
-      }
-      if (runwayState.milestoneMonth != null) {
-        lines.push(`| Months to milestone | ${runwayState.milestoneMonth} |`)
-      }
-      lines.push('')
-    }
-
-    if (runwayResult) {
-      if (runwayResult.error === 'NET_BURN_NOT_POSITIVE') {
-        lines.push(`> **Runway not limited** — ${runwayResult.message}`)
-        lines.push('')
-      } else {
-        lines.push('### Results')
-        lines.push('')
-        lines.push('| Metric | Value |')
-        lines.push('|---|---|')
-        lines.push(`| Current runway | ${runwayResult.currentRunwayMonths.toFixed(1)} months |`)
-        if (runwayResult.cashOutDate) {
-          lines.push(`| Estimated cash-out | ${formatDate(runwayResult.cashOutDate)} |`)
-        }
-        if (runwayResult.capitalTo18Months != null) {
-          lines.push(`| Capital needed — 18 months | ${fmt(runwayResult.capitalTo18Months)} |`)
-        }
-        if (runwayResult.capitalTo24Months != null) {
-          lines.push(`| Capital needed — 24 months | ${fmt(runwayResult.capitalTo24Months)} |`)
-        }
-        lines.push('')
-
-        const scenario = runwayResult.awardScenario
-        if (scenario) {
-          if (scenario.type === 'AWARD_ON_SCHEDULE') {
-            lines.push('### Pending Award Scenario')
-            lines.push('')
-            lines.push('| | |')
-            lines.push('|---|---|')
-            if (runwayState?.pendingAwardAmount) {
-              lines.push(`| Award amount | ${fmt(runwayState.pendingAwardAmount)} |`)
-            }
-            lines.push(scenario.isExact
-              ? `| Expected cash receipt | Month ${scenario.timingMidpoint} |`
-              : `| Timing midpoint | ${scenario.timingMidpoint} months |`)
-            lines.push(`| **Total runway with award** | **${scenario.totalRunwayWithAward.toFixed(1)} months** |`)
-            lines.push('')
-          } else if (scenario.type === 'CASH_OUT_BEFORE_AWARD') {
-            lines.push(`> ⚠️ **Cash out before award arrives.** Bridge funding needed: **${fmt(scenario.bridgeNeeded)}**`)
-            if (scenario.bridgeFundedRunway) {
-              lines.push(`> If bridge secured: ${scenario.bridgeFundedRunway.toFixed(1)} months total runway.`)
-            }
-            lines.push('')
-          } else if (scenario.type === 'TIMING_UNCERTAIN') {
-            lines.push(`> *Pending award excluded from projection — timing uncertain. If funded: ${scenario.ifAwardedMonths.toFixed(1)} months total runway.*`)
-            lines.push('')
-          }
-        }
-
-        if (runwayResult.milestone) {
-          const m = describeMilestone(runwayResult.milestone, currency)
-          lines.push(`### Cash at Your Milestone (month ${runwayResult.milestone.month})`)
-          lines.push('')
-          lines.push(`**${m.baseline}** *(current cash only)*`)
-          for (const note of m.notes) lines.push(`> ${note}`)
-          lines.push('')
-        }
-      }
-    }
-
-    lines.push('---')
-    lines.push('')
-  }
-
-  lines.push('*Supports US, Canadian, UK, and European non-equity funding contexts.*')
-  lines.push('')
-  lines.push(`[View or share this model](${url})`)
-  lines.push('')
-  lines.push('*Built for life sciences founders by [MedAxis AI](https://medaxisai.org)*')
-
+  lines.push('', `Open this model: ${url}`, 'Planning estimate only, not legal or financial advice.')
   return lines.join('\n')
 }

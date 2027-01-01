@@ -22,13 +22,38 @@ test.describe('Funding Mix calculator — golden path', () => {
     await expect(page.getByText(/dilution/i)).toBeVisible({ timeout: 3000 })
   })
 
-  test('share button copies URL with model param to clipboard', async ({ page, context }) => {
+  test('Share menu copies a link with the model param', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-    const shareBtn = page.getByRole('button', { name: /Share/i })
-    if (await shareBtn.isVisible()) {
-      await shareBtn.click()
-      const clipboard = await page.evaluate(() => navigator.clipboard.readText())
-      expect(clipboard).toContain('model=')
+    await page.getByRole('button', { name: 'Share' }).click()
+    await page.getByRole('button', { name: /^Copy link/ }).click()
+    await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('model=')
+  })
+
+  test('funding type dropdown works by keyboard and mouse', async ({ page }) => {
+    await page.getByRole('button', { name: /Add funding source/i }).click()
+    const type = page.getByRole('combobox', { name: 'Funding type' })
+    await type.click()
+    await page.getByRole('option', { name: 'Foundation award' }).click()
+    await expect(type).toHaveText('Foundation award')
+    await expect(page.getByLabel('Amount', { exact: true })).toHaveValue('$100,000')
+    await type.press('ArrowDown')
+    await type.press('Home')
+    await type.press('Enter')
+    await expect(type).toHaveText('Priced equity round')
+  })
+
+  test('typed and pasted amounts are read correctly on the funding tab', async ({ page }) => {
+    const preMoney = page.getByLabel('Pre-money valuation')
+    for (const [entry, shown] of [['1,200,000.50', '$1,200,001'], ['1.2M', '$1,200,000'], ['250K', '$250,000']]) {
+      await preMoney.fill(entry)
+      await preMoney.blur()
+      await expect(preMoney).toHaveValue(shown)
     }
+    await preMoney.click()
+    await preMoney.press('ControlOrMeta+a')
+    await preMoney.pressSequentially('$400,000')
+    await preMoney.blur()
+    await expect(preMoney).toHaveValue('$400,000')
   })
 })
