@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test.describe('Funding Mix calculator — golden path', () => {
+test.describe('Funding Mix calculator: golden path', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
   })
@@ -18,7 +18,7 @@ test.describe('Funding Mix calculator — golden path', () => {
     // Add an equity source via the Add button
     await page.getByRole('button', { name: /Add funding source/i }).click()
 
-    // Results should now compute — look for dilution output
+    // Results should now compute, so look for dilution output
     await expect(page.getByText(/dilution/i)).toBeVisible({ timeout: 3000 })
   })
 

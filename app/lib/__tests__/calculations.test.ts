@@ -22,7 +22,7 @@ function runway(
   return { cashOnHand, monthlyBurn, monthlyInflows, pendingAwardAmount, pendingTiming, milestoneMonth, exactReceiptMonth }
 }
 
-describe('Scenario A — priced equity only', () => {
+describe('Scenario A: priced equity only', () => {
   it('dilution 20.0%, ownership 80.0%', () => {
     const buckets = aggregateSources([src('equity', 2_000_000)])
     const mix = calculateFundingMix(company(8_000_000, 100), buckets)
@@ -33,7 +33,7 @@ describe('Scenario A — priced equity only', () => {
   })
 })
 
-describe('Scenario B — equity + grants', () => {
+describe('Scenario B: equity + grants', () => {
   it('dilution 13.04%, ownership 65.2%, preserved ~2.5pts, illustrative ~$230K', () => {
     const sources = [
       src('equity', 1_200_000),
@@ -51,7 +51,7 @@ describe('Scenario B — equity + grants', () => {
   })
 })
 
-describe('Scenario C — basic runway', () => {
+describe('Scenario C: basic runway', () => {
   it('runway ~8.9 months', () => {
     const result = calculateRunway(runway(400_000, 45_000))
     expect(result.error).toBeNull()
@@ -60,7 +60,7 @@ describe('Scenario C — basic runway', () => {
   })
 })
 
-describe('Scenario D — award on schedule (3-6 mo timing)', () => {
+describe('Scenario D: award on schedule (3-6 mo timing)', () => {
   it('total runway ~15.0 months', () => {
     const result = calculateRunway(runway(400_000, 45_000, 0, 275_000, '3-6'))
     expect(result.error).toBeNull()
@@ -71,7 +71,7 @@ describe('Scenario D — award on schedule (3-6 mo timing)', () => {
   })
 })
 
-describe('Scenario E — cash out before award (6-12 mo timing)', () => {
+describe('Scenario E: cash out before award (6-12 mo timing)', () => {
   it('returns CASH_OUT_BEFORE_AWARD with bridge amount', () => {
     const result = calculateRunway(runway(150_000, 45_000, 0, 275_000, '6-12'))
     expect(result.error).toBeNull()
@@ -82,7 +82,7 @@ describe('Scenario E — cash out before award (6-12 mo timing)', () => {
   })
 })
 
-describe('Scenario F — net burn not positive', () => {
+describe('Scenario F: net burn not positive', () => {
   it('returns NET_BURN_NOT_POSITIVE when burn equals inflows', () => {
     const result = calculateRunway(runway(400_000, 45_000, 45_000))
     expect(result.error).toBe('NET_BURN_NOT_POSITIVE')
@@ -94,7 +94,7 @@ describe('Scenario F — net burn not positive', () => {
   })
 })
 
-describe('Scenario G — no pre-money valuation', () => {
+describe('Scenario G: no pre-money valuation', () => {
   it('returns NO_PRE_MONEY when preMoney is 0', () => {
     const buckets = aggregateSources([src('equity', 2_000_000)])
     const mix = calculateFundingMix(company(0, 75), buckets)
@@ -130,7 +130,7 @@ describe('aggregateSources', () => {
   })
 })
 
-describe('Edge — grants-only (no priced equity)', () => {
+describe('Edge: grants-only (no priced equity)', () => {
   it('dilution is 0, but preserved pts are positive vs all-equity alternative', () => {
     const buckets = aggregateSources([src('public_grant', 500_000)])
     const mix = calculateFundingMix(company(5_000_000, 80), buckets)
@@ -150,7 +150,7 @@ describe('Edge — grants-only (no priced equity)', () => {
   })
 })
 
-describe('Edge — SAFE + equity combined dilution', () => {
+describe('Edge: SAFE + equity combined dilution', () => {
   it('estimatedCombinedDilutionPct > actualDilutionPct when SAFE is present', () => {
     const buckets = aggregateSources([src('equity', 1_000_000), src('safe', 500_000)])
     const mix = calculateFundingMix(company(8_000_000, 75), buckets)
@@ -170,7 +170,7 @@ describe('Edge — SAFE + equity combined dilution', () => {
   })
 })
 
-describe('Edge — runway boundary conditions', () => {
+describe('Edge: runway boundary conditions', () => {
   it('cashOnHand=0 gives 0 months runway', () => {
     const result = calculateRunway(runway(0, 45_000))
     expect(result.error).toBeNull()
@@ -230,7 +230,7 @@ describe('Edge — runway boundary conditions', () => {
   })
 })
 
-describe('Edge — illustrativeValuePreserved precision', () => {
+describe('Edge: illustrativeValuePreserved precision', () => {
   it('matches reference output for scenario B within $1', () => {
     const sources = [
       src('equity', 1_200_000),
@@ -241,7 +241,7 @@ describe('Edge — illustrativeValuePreserved precision', () => {
     const mix = calculateFundingMix(company(8_000_000, 75), buckets)
     expect(mix.error).toBeNull()
     if (mix.error !== null) return
-    // Raw float: 234986.945... — rounds to $235K in UI, within spec "≈$230K" estimate
+    // Raw float: 234986.945..., which rounds to $235K in UI, within spec "≈$230K" estimate
     expect(mix.illustrativeValuePreserved).toBeCloseTo(234_987, 0)
   })
 })
@@ -476,7 +476,7 @@ describe('Milestone projection (Asana QA fixture: $400K cash, $45K burn, $275K a
   })
 })
 
-describe('generateCopySummary — milestone', () => {
+describe('generateCopySummary: milestone', () => {
   const buckets = aggregateSources([])
   const mix = calculateFundingMix(company(8_000_000, 75), buckets)
   const summarize = (state: RunwayState) => generateCopySummary(company(8_000_000, 75), buckets, mix, calculateRunway(state), 'https://x', 'USD', state)

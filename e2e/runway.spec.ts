@@ -20,7 +20,7 @@ const SCENARIO_E_ENCODED = btoa(JSON.stringify({
   runway: { cashOnHand: 150_000, monthlyBurn: 45_000, monthlyInflows: 0, pendingAwardAmount: 275_000, pendingTiming: '6-12' },
 }))
 
-test.describe('Runway tab — URL-loaded scenarios', () => {
+test.describe('Runway tab: URL-loaded scenarios', () => {
   test('Scenario C: shows 8.9 months runway from URL state', async ({ page }) => {
     await page.goto(`/?model=${SCENARIO_C_ENCODED}`)
     await expect(page.getByText(/8\.9/)).toBeVisible({ timeout: 5000 })
@@ -32,7 +32,7 @@ test.describe('Runway tab — URL-loaded scenarios', () => {
   })
 })
 
-test.describe('Runway tab — navigation', () => {
+test.describe('Runway tab: navigation', () => {
   test('switches to Runway tab and shows input fields', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('tab', { name: /Runway/i }).click()
@@ -41,7 +41,7 @@ test.describe('Runway tab — navigation', () => {
   })
 })
 
-test.describe('Runway tab — typed and pasted values', () => {
+test.describe('Runway tab: typed and pasted values', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
     await page.getByRole('tab', { name: /Runway/i }).click()

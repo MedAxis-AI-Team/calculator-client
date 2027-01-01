@@ -62,7 +62,7 @@ export default function CalculatorPage() {
           <h1 className="hero__title">Life Sciences Funding Mix Calculator</h1>
           <p className="hero__sub">{heroSub}</p>
           <p className="hero__disclaimer">
-            For strategic planning only — not legal or financial advice. Supports US, Canadian, UK, and European non-equity funding contexts.
+            For strategic planning only, not legal or financial advice. Supports US, Canadian, UK, and European non-equity funding contexts.
           </p>
         </div>
 

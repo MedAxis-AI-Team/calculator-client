@@ -17,7 +17,7 @@ export default function RunwayResults({ result, currency }: Props) {
         <ResultCard
           label="Runway status"
           value="Not limited"
-          sub="Monthly inflows meet or exceed burn — runway is not constrained"
+          sub="Monthly inflows meet or exceed burn, so runway is not constrained"
         />
       </div>
     )
@@ -38,12 +38,12 @@ export default function RunwayResults({ result, currency }: Props) {
           />
         )}
         <ResultCard
-          label="Capital needed — 18 months"
+          label="Capital needed: 18 months"
           value={formatCurrency(result.capitalTo18Months, currency)}
           sub="Additional capital to reach 18-month milestone, excluding pending awards"
         />
         <ResultCard
-          label="Capital needed — 24 months"
+          label="Capital needed: 24 months"
           value={formatCurrency(result.capitalTo24Months, currency)}
           sub="Additional capital to reach 24-month milestone, excluding pending awards"
         />
@@ -68,7 +68,7 @@ function AwardScenarioCard({ scenario, currency }: { scenario: AwardScenario; cu
   if (scenario.type === 'CASH_OUT_BEFORE_AWARD') {
     return (
       <ResultCard
-        label="Warning — cash out before award arrives"
+        label="Warning: cash out before award arrives"
         value={formatCurrency(scenario.bridgeNeeded, currency)}
         sub={`Bridge needed to reach award timing (${scenario.timingMidpoint} mo). If funded: ${formatMonths(scenario.bridgeFundedRunway)} total.`}
         accent="warning"
@@ -77,7 +77,7 @@ function AwardScenarioCard({ scenario, currency }: { scenario: AwardScenario; cu
   }
   return (
     <ResultCard
-      label="Pending award — timing uncertain"
+      label="Pending award: timing uncertain"
       value={formatMonths(scenario.ifAwardedMonths)}
       sub="Excluded from primary runway. Shown only if award arrives."
       accent="amber"

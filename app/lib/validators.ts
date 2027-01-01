@@ -38,7 +38,7 @@ export function parseMonths(raw: string): number | null {
 
 /**
  * Parses and validates a base64-encoded shared state string from the URL `model` param.
- * Returns `null` if the payload is malformed, has an unknown version, or contains invalid enum values —
+ * Returns `null` if the payload is malformed, has an unknown version, or contains invalid enum values;
  * the caller should fall back to default state.
  */
 export function parseSharedState(raw: string): AppState | null {

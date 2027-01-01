@@ -5,10 +5,10 @@ import CurrencySelector from '../CurrencySelector'
 
 // Regression: active button text was invisible on hover because `.currency-selector__btn:hover`
 // overrode `background` to near-white while `color: white` from `--active` remained.
-// These tests verify the active/inactive class contract — if the `--active` class is removed or
+// These tests verify the active/inactive class contract: if the `--active` class is removed or
 // misapplied the CSS fix becomes moot.
 
-describe('CurrencySelector — active class', () => {
+describe('CurrencySelector: active class', () => {
   it('applies --active class only to the selected currency', () => {
     render(<CurrencySelector currency="USD" onChange={() => {}} />)
     expect(screen.getByRole('radio', { name: 'USD' })).toHaveClass('currency-selector__btn--active')
@@ -25,7 +25,7 @@ describe('CurrencySelector — active class', () => {
   })
 })
 
-describe('CurrencySelector — aria-checked', () => {
+describe('CurrencySelector: aria-checked', () => {
   it('sets aria-checked=true on active button, false on others', () => {
     render(<CurrencySelector currency="CAD" onChange={() => {}} />)
     expect(screen.getByRole('radio', { name: 'CAD' })).toHaveAttribute('aria-checked', 'true')
@@ -35,7 +35,7 @@ describe('CurrencySelector — aria-checked', () => {
   })
 })
 
-describe('CurrencySelector — interaction', () => {
+describe('CurrencySelector: interaction', () => {
   it('calls onChange with the clicked currency', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

@@ -10,7 +10,7 @@ const SCENARIO_A_ENCODED = btoa(JSON.stringify({
   runway: { cashOnHand: 0, monthlyBurn: 0, monthlyInflows: 0, pendingAwardAmount: 0, pendingTiming: 'uncertain' },
 }))
 
-test.describe('URL round-trip — state hydration', () => {
+test.describe('URL round-trip: state hydration', () => {
   test('loads Scenario A from URL and shows 20.0% dilution result', async ({ page }) => {
     await page.goto(`/?model=${SCENARIO_A_ENCODED}`)
     // Founder ownership = 80.0% (100% × (1 - 20%))
@@ -36,7 +36,7 @@ const MILESTONE_ENCODED = btoa(JSON.stringify({
   },
 }))
 
-test.describe('URL round-trip — runway milestone', () => {
+test.describe('URL round-trip: runway milestone', () => {
   test('link with a milestone opens the section and shows the bridge result', async ({ page }) => {
     await page.goto(`/?model=${MILESTONE_ENCODED}`)
     await expect(page.locator('.milestone-section')).toHaveAttribute('data-state', 'open')

@@ -54,7 +54,7 @@ export default function FundingResults({ mix, buckets, currency }: Props) {
           <ResultCard
             label="Estimated combined dilution (incl. SAFE/note)"
             value={formatPct(mix.estimatedCombinedDilutionPct)}
-            sub="Estimate only — actual conversion depends on terms"
+            sub="Estimate only: actual conversion depends on terms"
             accent="amber"
           />
         )}

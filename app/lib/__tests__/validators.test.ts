@@ -22,7 +22,7 @@ describe('encodeState + parseSharedState round-trip', () => {
   })
 })
 
-describe('parseSharedState — invalid inputs', () => {
+describe('parseSharedState: invalid inputs', () => {
   it('returns null for invalid base64', () => {
     expect(parseSharedState('not-valid-base64!!!')).toBeNull()
   })
@@ -91,7 +91,7 @@ describe('parseSharedState — invalid inputs', () => {
   })
 })
 
-describe('parseSharedState — milestone fields', () => {
+describe('parseSharedState: milestone fields', () => {
   const encodeRunway = (runway: Record<string, unknown>) =>
     btoa(JSON.stringify({ ...BASE_STATE, version: 1, runway: { ...INITIAL_STATE.runway, ...runway } }))
 

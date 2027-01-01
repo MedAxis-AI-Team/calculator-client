@@ -11,7 +11,7 @@ export function useUrlHydration(dispatch: React.Dispatch<AppAction>): void {
     const legacy = params.get('model')
     const parsed = code ? parseShareCode(code) : legacy ? parseSharedState(legacy) : null
     if (parsed) dispatch({ type: 'HYDRATE_FROM_URL', state: parsed })
-  // dispatch from useReducer is stable — safe to omit from deps
+  // dispatch from useReducer is stable, so it is safe to omit from deps
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 }

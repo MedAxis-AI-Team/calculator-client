@@ -4,7 +4,7 @@ import { toMonth } from './validators'
 
 /**
  * Aggregates raw funding sources into categorised buckets.
- * `operating_cash` is excluded from `totalCapitalRaised` — it is existing revenue, not raised capital.
+ * `operating_cash` is excluded from `totalCapitalRaised`: it is existing revenue, not raised capital.
  */
 export function aggregateSources(fundingSources: FundingSource[]): SourceBuckets {
   const buckets = {
@@ -98,7 +98,7 @@ const TIMING_MIDPOINTS: Record<string, number | null> = {
 
 /**
  * Calculates runway and pending award scenarios.
- * The award scenario is always secondary — it never replaces `currentRunwayMonths`.
+ * The award scenario is always secondary and never replaces `currentRunwayMonths`.
  * Returns `{ error: 'NET_BURN_NOT_POSITIVE' }` when `monthlyBurn <= monthlyInflows`.
  */
 export function calculateRunway(runway: RunwayState): RunwayResult {

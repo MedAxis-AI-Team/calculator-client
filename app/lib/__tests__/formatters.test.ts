@@ -39,7 +39,7 @@ describe('formatMonths', () => {
 })
 
 describe('formatDate', () => {
-  it('returns em-dash for null', () => expect(formatDate(null)).toBe('—'))
+  it('returns n/a for null', () => expect(formatDate(null)).toBe('n/a'))
   it('returns short month + year string', () => {
     const d = new Date(2026, 0, 1) // Jan 2026
     const result = formatDate(d)
