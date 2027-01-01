@@ -1,5 +1,4 @@
 import type { RunwayResult, AwardScenario, Currency } from '../../lib/types'
-import InfoTip from '../../components/InfoTip'
 import ResultCard from '../../components/ResultCard'
 import { formatMonths, formatCurrency, formatDate } from '../../lib/formatters'
 import './RunwayResults.css'
@@ -48,15 +47,6 @@ export default function RunwayResults({ result, currency }: Props) {
           value={formatCurrency(result.capitalTo24Months, currency)}
           sub="Additional capital to reach 24-month milestone, excluding pending awards"
         />
-      </div>
-      <div className="info-tip-group">
-        <InfoTip title="How runway is calculated">
-          <p>Runway = cash / (burn - inflows).</p>
-          <p>Pending awards are modeled as cash received on your expected receipt month, or the midpoint of your selected window.</p>
-        </InfoTip>
-        <InfoTip title="Using this for your milestone">
-          <p>Use this to estimate whether your capital mix reaches your next regulatory, clinical, technical, or commercial milestone (e.g., Pre-IND / CTA, CE Mark or Health Canada submission, pilot readout, pivotal study, Phase 1/2 data).</p>
-        </InfoTip>
       </div>
     </section>
   )

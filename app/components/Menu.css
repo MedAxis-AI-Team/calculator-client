@@ -50,7 +50,6 @@
 }
 
 .menu {
-  /* shared by dropdowns and info tips */
   z-index: 150;
   padding: 4px;
   background: var(--color-white);

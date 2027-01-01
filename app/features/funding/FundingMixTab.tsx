@@ -1,8 +1,21 @@
 import type { AppState, AppAction } from '../../lib/types'
+import Faq from '../../components/Faq'
 import CompanyBasics from './CompanyBasics'
 import FundingSourcesList from './FundingSourcesList'
 import FundingResults from './FundingResults'
 import { aggregateSources, calculateFundingMix } from '../../lib/calculations'
+
+const QUESTIONS = [
+  {
+    question: 'How is founder ownership calculated?',
+    answer: (
+      <>
+        <p>Primary ownership metric uses priced equity only.</p>
+        <p>SAFE/note dilution is an estimate and excluded from the primary metric.</p>
+      </>
+    ),
+  },
+]
 
 interface Props {
   state: AppState
@@ -25,6 +38,7 @@ export default function FundingMixTab({ state, dispatch, onLoadExample }: Props)
         onLoadExample={onLoadExample}
       />
       <FundingResults mix={mix} buckets={buckets} currency={currency} />
+      <Faq items={QUESTIONS} />
     </div>
   )
 }

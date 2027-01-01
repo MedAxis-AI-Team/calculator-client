@@ -1,6 +1,5 @@
 import type { RunwayState, PendingTiming, Currency, AppAction } from '../../lib/types'
 import CurrencyInput from '../../components/CurrencyInput'
-import InfoTip from '../../components/InfoTip'
 import MonthInput from '../../components/MonthInput'
 import Select from '../../components/Select'
 import './RunwayInputs.css'
@@ -54,9 +53,6 @@ export default function RunwayInputs({ runway, currency, dispatch }: Props) {
             hint="Enter the month you expect grant cash to be available for project costs."
           />
         </div>
-        <InfoTip title="How pending awards are counted">
-          <p>Pending awards are shown as a secondary scenario. They are not included in your primary runway.</p>
-        </InfoTip>
       </div>
     </section>
   )

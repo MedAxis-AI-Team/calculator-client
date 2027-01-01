@@ -76,16 +76,13 @@ test.describe('Runway tab — typed and pasted values', () => {
   })
 })
 
-test('explanations open on hover and stay open on click', async ({ page }) => {
+test('explanations open and close as an FAQ', async ({ page }) => {
   await page.goto('/?s=tr')
-  const button = page.getByRole('button', { name: 'About: How runway is calculated' })
+  const question = page.getByRole('button', { name: 'How is runway calculated?' })
   const formula = page.getByText('Runway = cash / (burn - inflows).')
   await expect(formula).toHaveCount(0)
-  await button.hover()
+  await question.click()
   await expect(formula).toBeVisible()
-  await button.click()
-  await page.mouse.move(0, 0)
-  await expect(formula).toBeVisible()
-  await page.keyboard.press('Escape')
+  await question.click()
   await expect(formula).toHaveCount(0)
 })

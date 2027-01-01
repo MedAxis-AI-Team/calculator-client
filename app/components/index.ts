@@ -1,6 +1,6 @@
 export { default as Button } from './Button'
 export { default as CurrencyInput } from './CurrencyInput'
-export { default as InfoTip } from './InfoTip'
+export { default as Faq } from './Faq'
 export { default as CurrencySelector } from './CurrencySelector'
 export { default as Modal } from './Modal'
 export { default as MonthInput } from './MonthInput'
