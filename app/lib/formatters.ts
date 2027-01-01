@@ -25,9 +25,9 @@ export function formatMonths(value: number): string {
   return `${value.toFixed(1)} mo`
 }
 
-/** Formats a date as 'Mon YYYY' (e.g. 'Jun 2026'), returning '—' for null. */
+/** Formats a date as 'Mon YYYY' (e.g. 'Jun 2026'), returning 'n/a' for null. */
 export function formatDate(date: Date | null): string {
-  if (!date) return '—'
+  if (!date) return 'n/a'
   return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
 }
 

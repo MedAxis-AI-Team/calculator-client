@@ -17,7 +17,7 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: 'Funding Mix Calculator — MedAxis AI',
+  title: 'Funding Mix Calculator | MedAxis AI',
   description: 'A free calculator for life sciences founders combining grants, tax credits, and equity.',
 }
 

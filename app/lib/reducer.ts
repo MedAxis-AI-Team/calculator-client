@@ -23,6 +23,14 @@ const EXAMPLE_SOURCES: FundingSource[] = [
   { id: 'ex4', type: 'safe',            amount: 500_000 },
 ]
 
+export function isCompanyDirty(state: AppState): boolean {
+  return JSON.stringify(state.company) !== JSON.stringify(INITIAL_STATE.company)
+}
+
+export function isRunwayDirty(state: AppState): boolean {
+  return JSON.stringify(state.runway) !== JSON.stringify(INITIAL_STATE.runway)
+}
+
 let nextId = 1
 export function newId(): string { return `src-${nextId++}` }
 

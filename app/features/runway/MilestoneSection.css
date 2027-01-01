@@ -6,12 +6,26 @@
 }
 
 .milestone-section__summary {
-  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
   padding: 16px 24px;
   font-size: 14px;
   font-weight: 600;
   color: var(--color-dark);
+  text-align: left;
 }
+
+.milestone-section__summary::before {
+  content: '';
+  flex: none;
+  border-block: 5px solid transparent;
+  border-left: 8px solid var(--color-dark);
+  transition: rotate 0.2s;
+}
+
+.milestone-section__summary[data-state="open"]::before { rotate: 90deg; }
 
 .milestone-section__body {
   display: grid;

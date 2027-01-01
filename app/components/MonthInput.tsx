@@ -1,4 +1,4 @@
-import NumericFormField from './NumericFormField'
+import NumberField from './NumberField'
 
 interface Props {
   label?: string
@@ -8,18 +8,14 @@ interface Props {
 }
 
 /** Whole months 1–60, or blank (null). Out-of-range values snap to the nearest limit on blur. */
-export default function MonthInput({ label, value, onChange, hint }: Props) {
+export default function MonthInput({ value, onChange, ...field }: Props) {
   return (
-    <NumericFormField
-      label={label}
-      hint={hint}
-      value={value ?? ''}
-      decimalScale={0}
-      allowNegative={false}
+    <NumberField
+      {...field}
+      kind="months"
+      value={value}
       placeholder="Month"
-      onValueChange={({ floatValue }, { source }) => {
-        if (source === 'event') onChange(floatValue ?? null)
-      }}
+      onChange={onChange}
       onBlur={() => {
         if (value !== null && (value < 1 || value > 60)) onChange(Math.min(60, Math.max(1, value)))
       }}

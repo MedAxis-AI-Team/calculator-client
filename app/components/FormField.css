@@ -14,7 +14,8 @@
 
 .form-field__input {
   width: 100%;
-  padding: 9px 12px;
+  height: var(--control-height);
+  padding: 0 12px;
   border: 1.5px solid var(--color-gray-light);
   border-radius: var(--radius);
   background: var(--color-white);
@@ -31,4 +32,13 @@
 .form-field__hint {
   font-size: 12px;
   color: var(--color-text);
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.form-field__error {
+  font-size: 12px;
+  color: var(--color-error);
 }

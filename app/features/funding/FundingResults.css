@@ -17,13 +17,6 @@
   margin-bottom: 16px;
 }
 
-.funding-results__disclaimer {
-  font-size: 12px;
-  color: var(--color-text);
-  font-style: italic;
-  line-height: 1.5;
-}
-
 @media (max-width: 480px) {
   .funding-results__cards { grid-template-columns: 1fr; }
 }

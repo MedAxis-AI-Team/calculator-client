@@ -10,7 +10,7 @@ Two tabs: Funding Mix and Runway. All math is client-side, no backend.
 - Files: `.tsx` / `.ts` — TypeScript strict mode (ADR-002 overrides ADR-001's jsx-only constraint)
 - Styling: Plain CSS + CSS custom properties — no Tailwind in implementation
 - State: single `useReducer` in app/page.tsx
-- Runtime deps: posthog-js, @posthog/react, react-number-format (only additions)
+- Runtime deps: posthog-js, @posthog/react, react-number-format, radix-ui, countup.js (only additions). Use Radix unstyled primitives with our own CSS; never Radix Themes
 - Components: `app/components/` (shared atoms), `app/features/funding/`, `app/features/runway/`
 - Hooks: `app/hooks/` — useMobile, useUrlHydration, useShareActions, usePostHogTracking
 - Layouts: `app/layouts/` — PostHogProvider, FooterCTA

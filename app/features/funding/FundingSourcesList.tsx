@@ -1,4 +1,5 @@
 import type { FundingSource, Currency, AppAction } from '../../lib/types'
+import Button from '../../components/Button'
 import FundingSourceRow from './FundingSourceRow'
 import './FundingSourcesList.css'
 
@@ -14,9 +15,7 @@ export default function FundingSourcesList({ fundingSources, currency, dispatch,
     <section className="sources-list">
       <div className="sources-list__header">
         <h2 className="sources-list__title">Funding Sources</h2>
-        <button className="sources-list__example-btn" onClick={onLoadExample}>
-          Load typical early-stage example
-        </button>
+        <Button variant="outline" onClick={onLoadExample}>Load typical early-stage example</Button>
       </div>
 
       {fundingSources.length === 0 && (
@@ -31,9 +30,7 @@ export default function FundingSourcesList({ fundingSources, currency, dispatch,
         ))}
       </div>
 
-      <button className="sources-list__add-btn" onClick={() => dispatch({ type: 'ADD_SOURCE' })}>
-        + Add funding source
-      </button>
+      <Button variant="text" onClick={() => dispatch({ type: 'ADD_SOURCE' })}>+ Add funding source</Button>
     </section>
   )
 }

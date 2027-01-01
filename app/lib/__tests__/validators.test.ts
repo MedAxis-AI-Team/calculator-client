@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { encodeState, parseSharedState } from '../validators'
+import { parseSharedState, parseAmount, parseMonths } from '../validators'
+import { encodeState } from './legacyLink'
 import { INITIAL_STATE } from '../reducer'
 import type { AppState } from '../types'
 
@@ -21,7 +22,7 @@ describe('encodeState + parseSharedState round-trip', () => {
   })
 })
 
-describe('parseSharedState — invalid inputs', () => {
+describe('parseSharedState: invalid inputs', () => {
   it('returns null for invalid base64', () => {
     expect(parseSharedState('not-valid-base64!!!')).toBeNull()
   })
@@ -90,7 +91,7 @@ describe('parseSharedState — invalid inputs', () => {
   })
 })
 
-describe('parseSharedState — milestone fields', () => {
+describe('parseSharedState: milestone fields', () => {
   const encodeRunway = (runway: Record<string, unknown>) =>
     btoa(JSON.stringify({ ...BASE_STATE, version: 1, runway: { ...INITIAL_STATE.runway, ...runway } }))
 
@@ -115,5 +116,25 @@ describe('parseSharedState — milestone fields', () => {
     expect(decoded).not.toBeNull()
     expect(decoded?.runway.milestoneMonth).toBeNull()
     expect(decoded?.runway.exactReceiptMonth).toBeNull()
+  })
+})
+
+describe('parseAmount', () => {
+  it.each([
+    ['1,200,000.50', 1_200_001], ['1.2M', 1_200_000], ['250K', 250_000], ['$400,000', 400_000],
+    ['45,000.75', 45_001], ['CA$ 1.5m', 1_500_000], ['£500', 500], ['.5k', 500],
+  ])('reads %s', (raw, expected) => {
+    expect(parseAmount(raw)).toBe(expected)
+  })
+
+  it.each(['', '1,2', '1.200,50', '12,00,000', '-5', '1e6', '1.2MM', 'abc', '$'])('rejects "%s"', raw => {
+    expect(parseAmount(raw)).toBeNull()
+  })
+})
+
+describe('parseMonths', () => {
+  it('accepts whole numbers only', () => {
+    expect(parseMonths(' 12 ')).toBe(12)
+    for (const raw of ['8.5', '8.', '', '-1', '1e2']) expect(parseMonths(raw)).toBeNull()
   })
 })

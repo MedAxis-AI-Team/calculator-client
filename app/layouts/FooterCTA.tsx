@@ -19,7 +19,7 @@ export default function FooterCTA() {
         Get the MedAxis Investor Intelligence Brief →
       </a>
       <p className="footer-cta__legal">
-        This calculator is for strategic planning only — not legal or financial advice.
+        This calculator is for strategic planning only, not legal or financial advice.
         Supports US, Canadian, UK, and European non-equity funding contexts.
       </p>
     </footer>

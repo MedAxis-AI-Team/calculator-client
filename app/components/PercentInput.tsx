@@ -1,4 +1,4 @@
-import NumericFormField from './NumericFormField'
+import NumberField from './NumberField'
 
 interface Props {
   label?: string
@@ -7,18 +7,17 @@ interface Props {
   hint?: string
 }
 
-export default function PercentInput({ label, value, onChange, hint }: Props) {
+export default function PercentInput({ value, onChange, ...field }: Props) {
   return (
-    <NumericFormField
-      label={label}
-      hint={hint}
-      value={value === 0 ? '' : value}
-      suffix="%"
-      decimalScale={1}
-      allowNegative={false}
+    <NumberField
+      {...field}
+      kind="percent"
+      value={value === 0 ? null : value}
       placeholder="0%"
-      onValueChange={({ floatValue }) => onChange(floatValue ?? 0)}
-      onBlur={() => onChange(Math.min(100, Math.max(0, value)))}
+      onChange={n => onChange(n ?? 0)}
+      onBlur={() => {
+        if (value > 100) onChange(100)
+      }}
     />
   )
 }

@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Collapsible } from 'radix-ui'
 import type { AppAction, Currency, RunwayResult, RunwayState } from '../../lib/types'
 import MonthInput from '../../components/MonthInput'
 import ResultCard from '../../components/ResultCard'
-import { describeMilestone } from '../../lib/formatters'
+import { describeBalance, describeMilestone } from '../../lib/formatters'
 import './MilestoneSection.css'
 
 interface Props {
@@ -28,11 +29,12 @@ export default function MilestoneSection({ runway, result, currency, dispatch, o
   const text = milestone && describeMilestone(milestone, currency)
 
   return (
-    <details className="milestone-section" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
-      {/* onClick, not onToggle: programmatic opens (shared links) must not count as a founder opening it */}
-      <summary className="milestone-section__summary" onClick={() => { if (!open) onOpen() }}>
+    <Collapsible.Root className="milestone-section" open={open} onOpenChange={setOpen}>
+      {/* onClick, not onOpenChange: programmatic opens (shared links) must not count as a founder opening it */}
+      <Collapsible.Trigger className="milestone-section__summary" onClick={() => { if (!open) onOpen() }}>
         Will your cash reach your next milestone?
-      </summary>
+      </Collapsible.Trigger>
+      <Collapsible.Content className="collapsible__content">
       <div className="milestone-section__body">
         <div className="milestone-section__input">
           <MonthInput
@@ -43,11 +45,12 @@ export default function MilestoneSection({ runway, result, currency, dispatch, o
           />
         </div>
         {milestone && text && (
-          <ResultCard label={`Cash at your milestone (month ${milestone.month})`} value={text.baseline} sub="Current cash only">
+          <ResultCard label={`Cash at your milestone (month ${milestone.month})`} value={milestone.baselineBalance} format={n => describeBalance(Math.round(n), currency)} sub="Current cash only">
             {text.notes.map(note => <span key={note} className="result-card__sub">{note}</span>)}
           </ResultCard>
         )}
       </div>
-    </details>
+      </Collapsible.Content>
+    </Collapsible.Root>
   )
 }

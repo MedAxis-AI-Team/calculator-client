@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { reducer, INITIAL_STATE } from '../reducer'
 import { aggregateSources, calculateFundingMix, calculateRunway, generateCopySummary } from '../calculations'
-import { encodeState, parseSharedState } from '../validators'
+import { parseSharedState } from '../validators'
+import { encodeState } from './legacyLink'
 import { formatMonths, formatCurrency } from '../formatters'
 import type { AppState } from '../types'
 
@@ -9,7 +10,7 @@ function applyActions(base: AppState, ...actions: Parameters<typeof reducer>[1][
   return actions.reduce((s, a) => reducer(s, a), base)
 }
 
-describe('Smoke 1 — full funding mix session (reducer → calculations → copy)', () => {
+describe('Smoke 1: full funding mix session (reducer → calculations → copy)', () => {
   it('produces correct mix results and a non-empty copy summary', () => {
     // INITIAL_STATE already has preMoney=8M, founderOwnershipPct=75
     let state = applyActions(INITIAL_STATE,
@@ -57,7 +58,7 @@ describe('Smoke 1 — full funding mix session (reducer → calculations → cop
   })
 })
 
-describe('Smoke 2 — URL round-trip preserves calculation fidelity', () => {
+describe('Smoke 2: URL round-trip preserves calculation fidelity', () => {
   it('decoded state produces identical mix results', () => {
     let state = applyActions(INITIAL_STATE, { type: 'ADD_SOURCE' })
     const id = state.fundingSources[0].id
@@ -89,7 +90,7 @@ describe('Smoke 2 — URL round-trip preserves calculation fidelity', () => {
   })
 })
 
-describe('Smoke 3 — full runway session (reducer → calculateRunway → formatters)', () => {
+describe('Smoke 3: full runway session (reducer → calculateRunway → formatters)', () => {
   it('produces AWARD_ON_SCHEDULE scenario and formats output correctly', () => {
     // Switch timing to '3-6' to get AWARD_ON_SCHEDULE (INITIAL_STATE defaults to 'uncertain')
     const state = applyActions(INITIAL_STATE,
@@ -116,7 +117,7 @@ describe('Smoke 3 — full runway session (reducer → calculateRunway → forma
   })
 })
 
-describe('Smoke 4 — LOAD_EXAMPLE produces valid, encodable non-error results', () => {
+describe('Smoke 4: LOAD_EXAMPLE produces valid, encodable non-error results', () => {
   it('calculates mix and runway without errors and survives URL encoding', () => {
     const state = reducer(INITIAL_STATE, { type: 'LOAD_EXAMPLE' })
 

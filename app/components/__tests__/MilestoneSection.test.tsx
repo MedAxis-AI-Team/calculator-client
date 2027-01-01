@@ -13,22 +13,23 @@ function renderSection(overrides: Partial<RunwayState> = {}, onOpen = vi.fn()) {
     const r = { ...runway, ...next }
     view.rerender(<MilestoneSection runway={r} {...props} result={calculateRunway(r)} />)
   }
-  return { details: view.container.querySelector('details')!, rerender, onOpen }
+  const isOpen = () => view.container.querySelector('.milestone-section')!.getAttribute('data-state') === 'open'
+  return { isOpen, rerender, onOpen }
 }
 
 describe('MilestoneSection', () => {
   it('is closed by default', () => {
-    expect(renderSection().details.open).toBe(false)
+    expect(renderSection().isOpen()).toBe(false)
   })
 
   it('opens automatically when a milestone is already set', () => {
-    expect(renderSection({ milestoneMonth: 12 }).details.open).toBe(true)
+    expect(renderSection({ milestoneMonth: 12 }).isOpen()).toBe(true)
   })
 
   it('opens when a milestone arrives after mount (shared link hydration) without tracking', () => {
-    const { details, rerender, onOpen } = renderSection()
+    const { isOpen, rerender, onOpen } = renderSection()
     rerender({ milestoneMonth: 12 })
-    expect(details.open).toBe(true)
+    expect(isOpen()).toBe(true)
     expect(onOpen).not.toHaveBeenCalled()
   })
 

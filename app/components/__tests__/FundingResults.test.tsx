@@ -27,21 +27,21 @@ const validMix: FundingMixResult = {
   nonDilutiveSharePct: 0,
 }
 
-describe('FundingResults — NO_PRE_MONEY', () => {
+describe('FundingResults: NO_PRE_MONEY', () => {
   it('renders pre-money prompt when error is NO_PRE_MONEY', () => {
     render(<FundingResults mix={{ error: 'NO_PRE_MONEY' }} buckets={bucketsWithEquity} currency="USD" />)
     expect(screen.getByText(/Enter a pre-money valuation/)).toBeInTheDocument()
   })
 })
 
-describe('FundingResults — empty sources', () => {
+describe('FundingResults: empty sources', () => {
   it('renders add sources prompt when totalCapitalRaised is 0', () => {
     render(<FundingResults mix={{ error: 'NO_PRE_MONEY' }} buckets={emptyBuckets} currency="USD" />)
     expect(screen.getByText(/Add funding sources/)).toBeInTheDocument()
   })
 })
 
-describe('FundingResults — valid mix', () => {
+describe('FundingResults: valid mix', () => {
   it('renders founder ownership percentage', () => {
     render(<FundingResults mix={validMix} buckets={bucketsWithEquity} currency="USD" />)
     expect(screen.getByText('80.0%')).toBeInTheDocument()

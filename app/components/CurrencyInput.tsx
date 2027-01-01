@@ -1,4 +1,4 @@
-import NumericFormField from './NumericFormField'
+import NumberField from './NumberField'
 import type { Currency } from '../lib/types'
 import { getCurrencySymbol } from '../lib/formatters'
 
@@ -8,21 +8,20 @@ interface Props {
   currency: Currency
   onChange: (n: number) => void
   hint?: string
+  ariaLabel?: string
+  className?: string
 }
 
-export default function CurrencyInput({ label, value, currency, onChange, hint }: Props) {
+export default function CurrencyInput({ value, currency, onChange, ...field }: Props) {
   const prefix = getCurrencySymbol(currency)
   return (
-    <NumericFormField
-      label={label}
-      hint={hint}
-      value={value === 0 ? '' : value}
-      thousandSeparator
+    <NumberField
+      {...field}
+      kind="money"
+      value={value === 0 ? null : value}
       prefix={prefix}
-      decimalScale={0}
-      allowNegative={false}
       placeholder={`${prefix}0`}
-      onValueChange={({ floatValue }) => onChange(Math.round(floatValue ?? 0))}
+      onChange={n => onChange(n ?? 0)}
     />
   )
 }

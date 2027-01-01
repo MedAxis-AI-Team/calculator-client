@@ -14,8 +14,31 @@ export function toMonth(v: unknown): number | null {
 }
 
 /**
+ * Reads typed or pasted money such as "$1,200,000.50", "1.2M" or "250K" as whole units.
+ * Returns null for anything ambiguous (e.g. "1,2" or "1.200,50") so it is never silently misread.
+ */
+export function parseAmount(raw: string): number | null {
+  const match = raw.trim().match(/^(?:CA\$|\$|€|£)?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)\s*([km])?$/i)
+  if (!match) return null
+  const multiplier = { k: 1_000, m: 1_000_000 }[match[2]?.toLowerCase() as 'k' | 'm'] ?? 1
+  return Math.round(Number(match[1].replaceAll(',', '')) * multiplier)
+}
+
+/** Reads a percentage from 0 to 100, rounded to one decimal; anything else returns null. */
+export function parsePercent(raw: string): number | null {
+  const match = raw.trim().match(/^(\d+(?:\.\d*)?)\s*%?$/)
+  const n = match ? Math.round(Number(match[1]) * 10) / 10 : null
+  return n !== null && n <= 100 ? n : null
+}
+
+/** Reads a whole number of months; decimals and anything non-numeric return null. */
+export function parseMonths(raw: string): number | null {
+  return /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : null
+}
+
+/**
  * Parses and validates a base64-encoded shared state string from the URL `model` param.
- * Returns `null` if the payload is malformed, has an unknown version, or contains invalid enum values —
+ * Returns `null` if the payload is malformed, has an unknown version, or contains invalid enum values;
  * the caller should fall back to default state.
  */
 export function parseSharedState(raw: string): AppState | null {
@@ -46,9 +69,4 @@ export function parseSharedState(raw: string): AppState | null {
   } catch {
     return null
   }
-}
-
-/** Serialises app state to a base64 string suitable for the URL `model` param. */
-export function encodeState(state: AppState): string {
-  return btoa(JSON.stringify({ version: 1, ...state }))
 }

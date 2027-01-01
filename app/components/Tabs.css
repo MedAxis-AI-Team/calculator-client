@@ -1,9 +1,19 @@
 .tabs {
   display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
   border-bottom: 2px solid var(--color-gray-light);
   margin-bottom: 28px;
-  gap: 4px;
 }
+
+.tabs__list {
+  display: flex;
+  gap: 4px;
+  margin-bottom: -2px;
+}
+
+.tabs .share-button { margin-bottom: 8px; }
 
 .tabs__item {
   padding: 10px 20px;
@@ -11,13 +21,11 @@
   font-weight: 500;
   color: var(--color-text);
   border-bottom: 3px solid transparent;
-  margin-bottom: -2px;
-  transition: color 0.15s, border-color 0.15s;
 }
 
 .tabs__item:hover { color: var(--color-dark); }
 
-.tabs__item--active {
+.tabs__item[data-state="active"] {
   color: var(--color-teal);
   border-bottom-color: var(--color-teal);
   font-weight: 600;

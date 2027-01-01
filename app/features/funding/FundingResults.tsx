@@ -33,13 +33,15 @@ export default function FundingResults({ mix, buckets, currency }: Props) {
       <div className="funding-results__cards">
         <ResultCard
           label="Founder ownership after round"
-          value={formatPct(mix.actualFounderOwnershipPct)}
+          value={mix.actualFounderOwnershipPct}
+          format={formatPct}
           sub={`${formatPct(mix.actualDilutionPct)} dilution from priced equity`}
         />
         {mix.founderOwnershipPreservedPts > 0 && (
           <ResultCard
             label="Ownership preserved"
-            value={`+${mix.founderOwnershipPreservedPts.toFixed(1)} pts`}
+            value={mix.founderOwnershipPreservedPts}
+            format={n => `+${n.toFixed(1)} pts`}
             sub={mix.illustrativeValuePreserved > 0
               ? `Worth ~${formatCurrency(mix.illustrativeValuePreserved, currency)} vs. all-equity raise`
               : undefined}
@@ -47,21 +49,20 @@ export default function FundingResults({ mix, buckets, currency }: Props) {
         )}
         <ResultCard
           label="Non-dilutive share"
-          value={formatPct(mix.nonDilutiveSharePct)}
+          value={mix.nonDilutiveSharePct}
+          format={formatPct}
           sub={`${formatCurrency(buckets.grant_like, currency)} of ${formatCurrency(buckets.totalCapitalRaised, currency)} total`}
         />
         {mix.hasSafeNote && (
           <ResultCard
             label="Estimated combined dilution (incl. SAFE/note)"
-            value={formatPct(mix.estimatedCombinedDilutionPct)}
-            sub="Estimate only — actual conversion depends on terms"
+            value={mix.estimatedCombinedDilutionPct}
+            format={formatPct}
+            sub="Estimate only: actual conversion depends on terms"
             accent="amber"
           />
         )}
       </div>
-      <p className="funding-results__disclaimer">
-        Primary ownership metric uses priced equity only. SAFE/note dilution is an estimate and excluded from the primary metric.
-      </p>
     </section>
   )
 }

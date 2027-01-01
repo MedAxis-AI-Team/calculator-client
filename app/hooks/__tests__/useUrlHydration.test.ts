@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { useUrlHydration } from '../useUrlHydration'
-import { encodeState } from '../../lib/validators'
+import { encodeState } from '../../lib/__tests__/legacyLink'
 import { INITIAL_STATE } from '../../lib/reducer'
 
 describe('useUrlHydration', () => {
@@ -34,6 +34,13 @@ describe('useUrlHydration', () => {
     const dispatch = vi.fn()
     renderHook(() => useUrlHydration(dispatch))
     expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('hydrates from a short ?s= link', () => {
+    window.history.replaceState(null, '', '/?s=tr-ms12')
+    const dispatch = vi.fn()
+    renderHook(() => useUrlHydration(dispatch))
+    expect(dispatch.mock.calls[0][0].state.runway.milestoneMonth).toBe(12)
   })
 
   it('only runs on mount, not on re-render', () => {

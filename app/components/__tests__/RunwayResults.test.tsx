@@ -44,21 +44,21 @@ const cashOutResult: RunwayResult = {
   milestone: null,
 }
 
-describe('RunwayResults — null', () => {
+describe('RunwayResults: null', () => {
   it('renders nothing when result is null', () => {
     const { container } = render(<RunwayResults result={null} currency="USD" />)
     expect(container.firstChild).toBeNull()
   })
 })
 
-describe('RunwayResults — NET_BURN_NOT_POSITIVE', () => {
+describe('RunwayResults: NET_BURN_NOT_POSITIVE', () => {
   it('renders "Not limited" status card', () => {
     render(<RunwayResults result={notPositiveResult} currency="USD" />)
     expect(screen.getByText('Not limited')).toBeInTheDocument()
   })
 })
 
-describe('RunwayResults — valid result', () => {
+describe('RunwayResults: valid result', () => {
   it('renders currentRunwayMonths formatted as "8.9 mo"', () => {
     render(<RunwayResults result={validResult} currency="USD" />)
     expect(screen.getByText('8.9 mo')).toBeInTheDocument()
@@ -66,14 +66,14 @@ describe('RunwayResults — valid result', () => {
 
   it('renders capital to 18 months card', () => {
     render(<RunwayResults result={validResult} currency="USD" />)
-    expect(screen.getByText(/Capital needed — 18 months/)).toBeInTheDocument()
+    expect(screen.getByText(/Capital needed: 18 months/)).toBeInTheDocument()
   })
 })
 
-describe('RunwayResults — CASH_OUT_BEFORE_AWARD', () => {
+describe('RunwayResults: CASH_OUT_BEFORE_AWARD', () => {
   it('renders warning card label', () => {
     render(<RunwayResults result={cashOutResult} currency="USD" />)
-    expect(screen.getByText(/Warning — cash out before award arrives/)).toBeInTheDocument()
+    expect(screen.getByText(/Warning: cash out before award arrives/)).toBeInTheDocument()
   })
 
   it('renders bridge needed amount', () => {

@@ -22,7 +22,7 @@ function runway(
   return { cashOnHand, monthlyBurn, monthlyInflows, pendingAwardAmount, pendingTiming, milestoneMonth, exactReceiptMonth }
 }
 
-describe('Scenario A — priced equity only', () => {
+describe('Scenario A: priced equity only', () => {
   it('dilution 20.0%, ownership 80.0%', () => {
     const buckets = aggregateSources([src('equity', 2_000_000)])
     const mix = calculateFundingMix(company(8_000_000, 100), buckets)
@@ -33,7 +33,7 @@ describe('Scenario A — priced equity only', () => {
   })
 })
 
-describe('Scenario B — equity + grants', () => {
+describe('Scenario B: equity + grants', () => {
   it('dilution 13.04%, ownership 65.2%, preserved ~2.5pts, illustrative ~$230K', () => {
     const sources = [
       src('equity', 1_200_000),
@@ -51,7 +51,7 @@ describe('Scenario B — equity + grants', () => {
   })
 })
 
-describe('Scenario C — basic runway', () => {
+describe('Scenario C: basic runway', () => {
   it('runway ~8.9 months', () => {
     const result = calculateRunway(runway(400_000, 45_000))
     expect(result.error).toBeNull()
@@ -60,7 +60,7 @@ describe('Scenario C — basic runway', () => {
   })
 })
 
-describe('Scenario D — award on schedule (3-6 mo timing)', () => {
+describe('Scenario D: award on schedule (3-6 mo timing)', () => {
   it('total runway ~15.0 months', () => {
     const result = calculateRunway(runway(400_000, 45_000, 0, 275_000, '3-6'))
     expect(result.error).toBeNull()
@@ -71,7 +71,7 @@ describe('Scenario D — award on schedule (3-6 mo timing)', () => {
   })
 })
 
-describe('Scenario E — cash out before award (6-12 mo timing)', () => {
+describe('Scenario E: cash out before award (6-12 mo timing)', () => {
   it('returns CASH_OUT_BEFORE_AWARD with bridge amount', () => {
     const result = calculateRunway(runway(150_000, 45_000, 0, 275_000, '6-12'))
     expect(result.error).toBeNull()
@@ -82,7 +82,12 @@ describe('Scenario E — cash out before award (6-12 mo timing)', () => {
   })
 })
 
-describe('Scenario F — net burn not positive', () => {
+describe('Scenario F: net burn not positive', () => {
+  it('asks for monthly burn when it is blank, with or without inflows', () => {
+    expect(calculateRunway(runway(400_000, 0)).error).toBe('NO_MONTHLY_BURN')
+    expect(calculateRunway(runway(400_000, 0, 10_000)).error).toBe('NO_MONTHLY_BURN')
+  })
+
   it('returns NET_BURN_NOT_POSITIVE when burn equals inflows', () => {
     const result = calculateRunway(runway(400_000, 45_000, 45_000))
     expect(result.error).toBe('NET_BURN_NOT_POSITIVE')
@@ -94,7 +99,7 @@ describe('Scenario F — net burn not positive', () => {
   })
 })
 
-describe('Scenario G — no pre-money valuation', () => {
+describe('Scenario G: no pre-money valuation', () => {
   it('returns NO_PRE_MONEY when preMoney is 0', () => {
     const buckets = aggregateSources([src('equity', 2_000_000)])
     const mix = calculateFundingMix(company(0, 75), buckets)
@@ -130,7 +135,7 @@ describe('aggregateSources', () => {
   })
 })
 
-describe('Edge — grants-only (no priced equity)', () => {
+describe('Edge: grants-only (no priced equity)', () => {
   it('dilution is 0, but preserved pts are positive vs all-equity alternative', () => {
     const buckets = aggregateSources([src('public_grant', 500_000)])
     const mix = calculateFundingMix(company(5_000_000, 80), buckets)
@@ -150,7 +155,7 @@ describe('Edge — grants-only (no priced equity)', () => {
   })
 })
 
-describe('Edge — SAFE + equity combined dilution', () => {
+describe('Edge: SAFE + equity combined dilution', () => {
   it('estimatedCombinedDilutionPct > actualDilutionPct when SAFE is present', () => {
     const buckets = aggregateSources([src('equity', 1_000_000), src('safe', 500_000)])
     const mix = calculateFundingMix(company(8_000_000, 75), buckets)
@@ -170,7 +175,7 @@ describe('Edge — SAFE + equity combined dilution', () => {
   })
 })
 
-describe('Edge — runway boundary conditions', () => {
+describe('Edge: runway boundary conditions', () => {
   it('cashOnHand=0 gives 0 months runway', () => {
     const result = calculateRunway(runway(0, 45_000))
     expect(result.error).toBeNull()
@@ -211,12 +216,13 @@ describe('Edge — runway boundary conditions', () => {
     expect(result.awardScenario.bridgeFundedRunway).toBeCloseTo(15.11, 1)
   })
 
-  it('capitalTo24Months is reduced by award when AWARD_ON_SCHEDULE', () => {
+  it('capitalTo24Months ignores an on-schedule award', () => {
     const result = calculateRunway(runway(400_000, 45_000, 0, 275_000, '3-6'))
     expect(result.error).toBeNull()
     if (result.error !== null) return
     expect(result.awardScenario?.type).toBe('AWARD_ON_SCHEDULE')
-    expect(result.capitalTo24Months).toBe(405_000)
+    expect(result.capitalTo18Months).toBe(410_000)
+    expect(result.capitalTo24Months).toBe(680_000)
   })
 
   it('TIMING_UNCERTAIN scenario when pendingTiming is uncertain', () => {
@@ -229,7 +235,7 @@ describe('Edge — runway boundary conditions', () => {
   })
 })
 
-describe('Edge — illustrativeValuePreserved precision', () => {
+describe('Edge: illustrativeValuePreserved precision', () => {
   it('matches reference output for scenario B within $1', () => {
     const sources = [
       src('equity', 1_200_000),
@@ -240,7 +246,7 @@ describe('Edge — illustrativeValuePreserved precision', () => {
     const mix = calculateFundingMix(company(8_000_000, 75), buckets)
     expect(mix.error).toBeNull()
     if (mix.error !== null) return
-    // Raw float: 234986.945... — rounds to $235K in UI, within spec "≈$230K" estimate
+    // Raw float: 234986.945..., which rounds to $235K in UI, within spec "≈$230K" estimate
     expect(mix.illustrativeValuePreserved).toBeCloseTo(234_987, 0)
   })
 })
@@ -249,28 +255,42 @@ describe('generateCopySummary', () => {
   const co: Company = { preMoney: 8_000_000, founderOwnershipPct: 75 }
   const url = 'https://calculator.medaxisai.org'
 
-  it('returns a partial markdown summary even when fundingMix has an error', () => {
+  it('returns a partial summary even when fundingMix has an error', () => {
     const buckets = aggregateSources([])
     const result = generateCopySummary(co, buckets, { error: 'NO_PRE_MONEY' }, null, url)
     expect(result).toContain('MedAxis AI')
     expect(result).toContain(url)
-    expect(result).not.toContain('Ownership & Dilution')
+    expect(result).not.toContain('Founders own')
   })
 
   it('omits the runway section when runwayResult and runwayState are both null', () => {
     const buckets = aggregateSources([src('equity', 1_000_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, null, url)
-    expect(result).not.toContain('## Runway')
+    expect(result).not.toContain('RUNWAY')
     expect(result).toContain(url)
+  })
+
+  it('leaves out company values when fundingMix is null', () => {
+    const rs = runway(400_000, 45_000)
+    const result = generateCopySummary(co, aggregateSources([]), null, calculateRunway(rs), url, 'USD', rs)
+    expect(result).not.toContain('pre-money')
+    expect(result).not.toContain('\nFUNDING\n')
+    expect(result).toContain('The cash lasts 8.9 months')
+  })
+
+  it('is plain text with no markdown syntax', () => {
+    const rs = runway(400_000, 45_000, 0, 275_000, '3-6')
+    const buckets = aggregateSources([src('equity', 1_000_000), src('safe', 500_000)])
+    const result = generateCopySummary(co, buckets, calculateFundingMix(co, buckets), calculateRunway(rs), url, 'USD', rs)
+    expect(result.replace(url, '')).not.toMatch(/[|#*<>~+=\[\]\u2014]/)
   })
 
   it('includes SAFE/note row and disclaimer when safe_note_estimate > 0', () => {
     const buckets = aggregateSources([src('equity', 1_000_000), src('safe', 500_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, null, url)
-    expect(result).toContain('SAFE / convertible note')
-    expect(result).toContain('estimates only')
+    expect(result).toContain('SAFE or note converts')
   })
 
   it('formats amounts under $1K using toLocaleString', () => {
@@ -280,16 +300,13 @@ describe('generateCopySummary', () => {
     expect(result).toContain('$500')
   })
 
-  it('includes AWARD_ON_SCHEDULE table with timing and total runway', () => {
+  it('includes AWARD_ON_SCHEDULE line with timing and total runway', () => {
     const rs = runway(400_000, 45_000, 0, 275_000, '3-6')
     const runwayResult = calculateRunway(rs)
     const buckets = aggregateSources([src('equity', 1_000_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, runwayResult, url, 'USD', rs)
-    expect(result).toContain('Pending Award Scenario')
-    expect(result).toContain('Total runway with award')
-    expect(result).toContain('Award amount')
-    expect(result).toContain('4.5 months')
+    expect(result).toContain('If the $275K award arrives in about 4.5 months')
   })
 
   it('includes CASH_OUT_BEFORE_AWARD warning with bridge amount and funded runway', () => {
@@ -298,9 +315,9 @@ describe('generateCopySummary', () => {
     const buckets = aggregateSources([src('equity', 1_000_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, runwayResult, url, 'USD', rs)
-    expect(result).toContain('Cash out before award')
-    expect(result).toContain('Bridge funding needed')
-    expect(result).toContain('bridge secured')
+    expect(result).toContain('The cash runs out before the $275K award arrives')
+    expect(result).toContain('A bridge of')
+    expect(result).toContain('with it the cash lasts')
   })
 
   it('includes TIMING_UNCERTAIN note with ifAwardedMonths', () => {
@@ -309,26 +326,24 @@ describe('generateCopySummary', () => {
     const buckets = aggregateSources([src('equity', 1_000_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, runwayResult, url, 'USD', rs)
-    expect(result).toContain('timing uncertain')
+    expect(result).toContain('timing is uncertain')
     expect(result).toContain('15.0 months')
   })
 
-  it('includes total modeled cash line when operating_cash > 0', () => {
+  it('includes an operating revenue line when operating_cash > 0', () => {
     const buckets = aggregateSources([src('equity', 1_000_000), src('operating_revenue', 200_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, null, url)
-    expect(result).toContain('Total modeled cash')
-    expect(result).toContain('operating revenue excluded from dilution math')
+    expect(result).toContain('Operating revenue: $200K')
   })
 
-  it('includes monthly inflows row when inflows > 0', () => {
+  it('includes net burn when inflows > 0', () => {
     const rs = runway(400_000, 45_000, 10_000)
     const runwayResult = calculateRunway(rs)
     const buckets = aggregateSources([src('equity', 1_000_000)])
     const mix = calculateFundingMix(co, buckets)
     const result = generateCopySummary(co, buckets, mix, runwayResult, url, 'USD', rs)
-    expect(result).toContain('Monthly inflows')
-    expect(result).toContain('Net burn')
+    expect(result).toContain('the monthly burn is $35K')
   })
 
   it('includes NET_BURN_NOT_POSITIVE message in runway section', () => {
@@ -432,11 +447,10 @@ describe('Milestone projection (Asana QA fixture: $400K cash, $45K burn, $275K a
     expect(result.capitalTo24Months).toBe(680_000)
   })
 
-  it('award on schedule after month 24 is not counted in the 24-month card', () => {
-    const result = calculateRunway(runway(400_000, 10_000, 0, 275_000, 'uncertain', null, 30))
+  it.each([8, 9])('award in month %i leaves both capital figures at their baseline', month => {
+    const result = fixture(month)
     if (result.error !== null) throw new Error('expected result')
-    expect(result.awardScenario?.type).toBe('AWARD_ON_SCHEDULE')
-    expect(result.capitalTo24Months).toBe(0)
+    expect([result.capitalTo18Months, result.capitalTo24Months]).toEqual([410_000, 680_000])
   })
 
   it('exact month overrides uncertain timing for the award scenario', () => {
@@ -467,14 +481,14 @@ describe('Milestone projection (Asana QA fixture: $400K cash, $45K burn, $275K a
   })
 })
 
-describe('generateCopySummary — milestone', () => {
+describe('generateCopySummary: milestone', () => {
   const buckets = aggregateSources([])
   const mix = calculateFundingMix(company(8_000_000, 75), buckets)
   const summarize = (state: RunwayState) => generateCopySummary(company(8_000_000, 75), buckets, mix, calculateRunway(state), 'https://x', 'USD', state)
 
   it('mirrors bridge wording and conditional label', () => {
     const text = summarize(runway(400_000, 45_000, 0, 275_000, 'uncertain', 12, 11))
-    expect(text).toContain('Cash at Your Milestone (month 12)')
+    expect(text).toContain('MILESTONE (month 12)')
     expect(text).toContain('$140K still needed')
     expect(text).toContain('With a $95K bridge and the $275K award in month 11: $230K remaining.')
     expect(text).toContain('Conditional on raising the bridge and receiving the award as modeled.')
@@ -490,6 +504,6 @@ describe('generateCopySummary — milestone', () => {
   })
 
   it('omits the milestone section when no milestone is set', () => {
-    expect(summarize(runway(400_000, 45_000, 0, 275_000, 'uncertain', null, 8))).not.toContain('Cash at Your Milestone')
+    expect(summarize(runway(400_000, 45_000, 0, 275_000, 'uncertain', null, 8))).not.toContain('MILESTONE')
   })
 })

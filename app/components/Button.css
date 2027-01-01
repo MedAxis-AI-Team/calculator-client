@@ -1,0 +1,45 @@
+.button {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+}
+
+.button--quiet {
+  color: var(--color-text);
+  border-color: var(--color-gray-light);
+  background: var(--color-white);
+}
+
+.button--quiet:hover,
+.button--quiet[data-state="open"] {
+  border-color: var(--color-teal);
+  color: var(--color-teal);
+}
+
+.button--outline {
+  color: var(--color-teal);
+  border-color: var(--color-teal);
+}
+
+.button--outline:hover { background: var(--color-teal-light); }
+
+.button--solid {
+  color: var(--color-white);
+  background: var(--color-teal);
+  border-color: var(--color-teal);
+}
+
+.button--solid:hover { background: var(--color-dark); border-color: var(--color-dark); }
+
+.button--text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-teal);
+  padding: 8px 0;
+  width: 100%;
+  text-align: left;
+}
+
+.button--text:hover { opacity: 0.75; }

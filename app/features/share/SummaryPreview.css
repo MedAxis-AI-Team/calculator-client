@@ -1,0 +1,27 @@
+.summary-preview__cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.summary-preview__cards .result-card {
+  padding: 12px;
+  background: var(--color-light);
+}
+
+.summary-preview__cards .result-card__value { font-size: 20px; }
+
+.summary-preview__text,
+.manual-copy {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1.5px solid var(--color-gray-light);
+  border-radius: var(--radius);
+}

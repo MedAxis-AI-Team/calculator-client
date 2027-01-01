@@ -1,6 +1,7 @@
 import type { RunwayState, PendingTiming, Currency, AppAction } from '../../lib/types'
 import CurrencyInput from '../../components/CurrencyInput'
 import MonthInput from '../../components/MonthInput'
+import Select from '../../components/Select'
 import './RunwayInputs.css'
 
 const TIMING_OPTIONS: { value: PendingTiming; label: string }[] = [
@@ -42,25 +43,16 @@ export default function RunwayInputs({ runway, currency, dispatch }: Props) {
           <CurrencyInput label="Expected amount" value={runway.pendingAwardAmount} currency={currency} onChange={v => setField('pendingAwardAmount', v)}
             hint="Expected grant, tax credit, or non-dilutive award amount"
           />
-          <div className="form-field">
-            <label className="form-field__label">Expected timing</label>
-            <select
-              className="form-field__input"
-              value={runway.pendingTiming}
-              onChange={e => setField('pendingTiming', e.target.value as PendingTiming)}
-            >
-              {TIMING_OPTIONS.map(o => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label="Expected timing"
+            value={runway.pendingTiming}
+            options={TIMING_OPTIONS}
+            onChange={v => setField('pendingTiming', v)}
+          />
           <MonthInput label="Expected cash receipt month" value={runway.exactReceiptMonth} onChange={v => setField('exactReceiptMonth', v)}
             hint="Enter the month you expect grant cash to be available for project costs."
           />
         </div>
-        <p className="runway-inputs__award-note">
-          Pending awards are shown as a secondary scenario — not included in your primary runway.
-        </p>
       </div>
     </section>
   )
