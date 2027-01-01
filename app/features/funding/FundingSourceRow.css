@@ -9,20 +9,6 @@
 
 .source-row:last-child { border-bottom: none; }
 
-.source-row__type {
-  padding: 9px 10px;
-  border: 1.5px solid var(--color-gray-light);
-  border-radius: var(--radius);
-  background: var(--color-white);
-  color: var(--color-dark);
-  font-size: 14px;
-}
-
-.source-row__type:focus {
-  outline: none;
-  border-color: var(--color-teal);
-}
-
 .source-row__amount {
   padding: 9px 10px;
   border: 1.5px solid var(--color-gray-light);
@@ -74,6 +60,7 @@
 .source-row--mobile {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 6px;
 }
 

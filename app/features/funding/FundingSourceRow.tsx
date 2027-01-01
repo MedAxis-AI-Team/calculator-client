@@ -1,6 +1,6 @@
-import { NumericFormat } from 'react-number-format'
 import type { FundingSource, FundingSourceType, Currency, AppAction } from '../../lib/types'
-import { getCurrencySymbol } from '../../lib/formatters'
+import CurrencyInput from '../../components/CurrencyInput'
+import Select from '../../components/Select'
 import { useMobile } from '../../hooks'
 import './FundingSourceRow.css'
 
@@ -42,41 +42,30 @@ interface Props {
 
 export default function FundingSourceRow({ source, currency, dispatch }: Props) {
   const isMobile = useMobile()
-  const prefix = getCurrencySymbol(currency)
 
   const typeSelect = (
-    <select
-      className="source-row__type"
+    <Select
+      label="Funding type"
+      hideLabel
       value={source.type}
-      onChange={e => {
-        const newType = e.target.value as FundingSourceType
+      options={SOURCE_TYPES}
+      onChange={newType => {
         dispatch({ type: 'UPDATE_SOURCE', id: source.id, field: 'type', value: newType })
         dispatch({ type: 'UPDATE_SOURCE', id: source.id, field: 'amount', value: TYPE_DEFAULTS[newType] })
       }}
-      aria-label="Funding type"
-    >
-      {SOURCE_TYPES.map(t => (
-        <option key={t.value} value={t.value}>{t.label}</option>
-      ))}
-    </select>
+    />
   )
 
   const hint = TYPE_HINTS[source.type]
 
   const amountInput = (
     <div className="source-row__amount-wrap">
-      <NumericFormat
+      <CurrencyInput
+        ariaLabel="Amount"
         className="source-row__amount"
-        value={source.amount === 0 ? '' : source.amount}
-        thousandSeparator
-        prefix={prefix}
-        decimalScale={0}
-        allowNegative={false}
-        placeholder={`${prefix}0`}
-        aria-label="Amount"
-        onValueChange={({ floatValue }) =>
-          dispatch({ type: 'UPDATE_SOURCE', id: source.id, field: 'amount', value: Math.round(floatValue ?? 0) })
-        }
+        value={source.amount}
+        currency={currency}
+        onChange={value => dispatch({ type: 'UPDATE_SOURCE', id: source.id, field: 'amount', value })}
       />
       {hint && <span className="source-row__hint">{hint}</span>}
     </div>
