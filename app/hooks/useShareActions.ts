@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { usePostHog } from 'posthog-js/react'
 import type { AppState } from '../lib/types'
 import { aggregateSources, calculateFundingMix, calculateRunway, generateCopySummary } from '../lib/calculations'
@@ -11,6 +11,7 @@ export function useShareActions(state: AppState) {
   const [copied, setCopied] = useState<Copied>(null)
   /** Text the founder has to copy by hand because the clipboard was refused */
   const [manualCopy, setManualCopy] = useState<string | null>(null)
+  const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const posthog = usePostHog()
 
   function shareUrl(): string {
@@ -52,7 +53,8 @@ export function useShareActions(state: AppState) {
       return false
     }
     setCopied(which)
-    setTimeout(() => setCopied(null), 1500)
+    clearTimeout(resetTimer.current)
+    resetTimer.current = setTimeout(() => setCopied(null), 1500)
     return true
   }
 

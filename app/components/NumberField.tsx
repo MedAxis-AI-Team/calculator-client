@@ -54,16 +54,18 @@ export default function NumberField({
     setError(`"${pasted}" was not pasted. ${HELP[kind]}${kind === 'money' ? ` Results still use ${kept}.` : ''}`)
   }
 
-  // "1.2" followed by M expands in place, so shorthand works without letters ever showing in the field
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (kind !== 'money' || e.ctrlKey || e.metaKey || !/^[km]$/i.test(e.key)) return
-    e.preventDefault()
-    const expanded = parseAmount(e.currentTarget.value + e.key)
-    if (expanded !== null) commit(expanded)
+  // "1.2m" expands in place. Read from the input's text, not keydown: phone keyboards report no key there
+  function handleShorthand(e: React.FormEvent<HTMLDivElement>) {
+    if (kind !== 'money' || !(e.target instanceof HTMLInputElement) || !/[km]$/i.test(e.target.value)) return
+    const expanded = parseAmount(e.target.value)
+    if (expanded === null) return
+    // Stops NumericFormat from stripping the letter and reporting the unexpanded number
+    e.stopPropagation()
+    commit(expanded)
   }
 
   return (
-    <div className="form-field">
+    <div className="form-field" onChangeCapture={handleShorthand}>
       {label && <label className="form-field__label" htmlFor={id}>{label}</label>}
       <NumericFormat
         id={id}
@@ -82,7 +84,6 @@ export default function NumberField({
         aria-invalid={error !== null}
         aria-describedby={error ? `${id}-error` : undefined}
         onPaste={handlePaste}
-        onKeyDown={handleKeyDown}
         onValueChange={({ value: text }, { source }) => {
           if (source !== 'event') return
           const invalid = kind === 'months' && text.includes('.')

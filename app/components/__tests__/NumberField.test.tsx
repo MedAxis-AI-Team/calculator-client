@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import CurrencyInput from '../CurrencyInput'
@@ -35,6 +35,13 @@ describe('money field', () => {
     const { input, user } = setup('money')
     await user.type(input, digits + suffix)
     expect(input).toHaveValue(shown)
+  })
+
+  it('expands shorthand that arrives without a key event, as on phone keyboards', () => {
+    const { input, onChange } = setup('money')
+    fireEvent.change(input, { target: { value: '$1.2m' } })
+    expect(onChange).toHaveBeenLastCalledWith(1_200_000)
+    expect(input).toHaveValue('$1,200,000')
   })
 
   it.each([['1.2M', '$1,200,000'], ['$400,000', '$400,000'], ['45,000.75', '$45,001']])('reads pasted %s', async (pasted, shown) => {
