@@ -27,6 +27,7 @@ describe('Share menu', () => {
     const user = await choose(/^Copy summary/)
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText(/MedAxis AI Funding Summary/)).toBeInTheDocument()
+    expect(within(dialog).getByRole('link')).toHaveAttribute('href', expect.stringContaining('?s=tf'))
     await user.click(within(dialog).getByRole('button', { name: 'Copy text' }))
     expect(await within(dialog).findByRole('button', { name: 'Summary copied' })).toBeInTheDocument()
   })

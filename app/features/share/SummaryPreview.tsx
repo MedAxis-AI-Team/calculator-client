@@ -59,7 +59,12 @@ export default function SummaryPreview({ action, state, text, copied, onClose, o
           )}
         </div>
       )}
-      <pre className="summary-preview__text" tabIndex={0}>{text}</pre>
+      <pre className="summary-preview__text" tabIndex={0}>
+        {/* splitting on a captured group puts the URL at every odd index */}
+        {text.split(/(https?:\/\/\S+)/).map((part, i) => i % 2
+          ? <a key={i} href={part} target="_blank" rel="noreferrer">{part}</a>
+          : part)}
+      </pre>
     </Modal>
   )
 }
