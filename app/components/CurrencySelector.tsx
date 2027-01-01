@@ -1,3 +1,4 @@
+import { ToggleGroup } from 'radix-ui'
 import type { Currency } from '../lib/types'
 import './CurrencySelector.css'
 
@@ -10,17 +11,23 @@ interface Props {
 
 export default function CurrencySelector({ currency, onChange }: Props) {
   return (
-    <div className="currency-selector" role="group" aria-label="Currency">
+    <ToggleGroup.Root
+      type="single"
+      className="currency-selector"
+      aria-label="Currency"
+      value={currency}
+      // Radix reports '' when the active item is clicked again; a currency must always stay selected
+      onValueChange={next => onChange(CURRENCIES.find(c => c === next) ?? currency)}
+    >
       {CURRENCIES.map(c => (
-        <button
+        <ToggleGroup.Item
           key={c}
+          value={c}
           className={`currency-selector__btn${currency === c ? ' currency-selector__btn--active' : ''}`}
-          onClick={() => onChange(c)}
-          aria-pressed={currency === c}
         >
           {c}
-        </button>
+        </ToggleGroup.Item>
       ))}
-    </div>
+    </ToggleGroup.Root>
   )
 }

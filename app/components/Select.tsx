@@ -1,5 +1,6 @@
-import { useId, useState } from 'react'
-import './Select.css'
+import { useId } from 'react'
+import { DropdownMenu } from 'radix-ui'
+import './Menu.css'
 
 interface Props<T extends string> {
   value: T
@@ -9,82 +10,36 @@ interface Props<T extends string> {
   hideLabel?: boolean
 }
 
-/** Dropdown styled like the rest of the form, following the ARIA select-only combobox pattern. */
+// Built on DropdownMenu rather than Radix Select, which cannot animate its closing
 export default function Select<T extends string>({ value, options, onChange, label, hideLabel }: Props<T>) {
   const id = useId()
-  const [open, setOpen] = useState(false)
-  const [active, setActive] = useState(0)
-  const selectedIndex = options.findIndex(o => o.value === value)
-
-  function show() {
-    setActive(selectedIndex)
-    setOpen(true)
-  }
-
-  function choose(index: number) {
-    setOpen(false)
-    if (options[index].value !== value) onChange(options[index].value)
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent) {
-    const last = options.length - 1
-    if (!open) {
-      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
-        e.preventDefault()
-        show()
-      }
-      return
-    }
-    if (e.key === 'Tab') return setOpen(false)
-    const moves: Record<string, number> = { ArrowDown: Math.min(last, active + 1), ArrowUp: Math.max(0, active - 1), Home: 0, End: last }
-    if (e.key in moves) setActive(moves[e.key])
-    else if (e.key === 'Enter' || e.key === ' ') choose(active)
-    else if (e.key === 'Escape') setOpen(false)
-    else return
-    e.preventDefault()
-  }
+  const selected = options.find(o => o.value === value)
 
   return (
     <div className="select">
       <span id={`${id}-label`} className={hideLabel ? 'select__label--hidden' : 'form-field__label'}>{label}</span>
-      <div className="select__anchor">
-        <button
-          type="button"
-          role="combobox"
-          className="select__trigger"
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-controls={`${id}-list`}
-          aria-labelledby={`${id}-label`}
-          aria-activedescendant={open ? `${id}-${active}` : undefined}
-          onClick={e => {
-            // Safari does not focus buttons on click, and closing relies on blur
-            e.currentTarget.focus()
-            if (open) setOpen(false)
-            else show()
-          }}
-          onKeyDown={handleKeyDown}
-          onBlur={() => setOpen(false)}
-        >
-          {options[selectedIndex]?.label}
-        </button>
-        <ul id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} className="menu" hidden={!open}>
-          {options.map((o, i) => (
-            <li
-              key={o.value}
-              id={`${id}-${i}`}
-              role="option"
-              aria-selected={o.value === value}
-              className={`menu__item${i === active ? ' menu__item--active' : ''}`}
-              onMouseDown={e => e.preventDefault()}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => choose(i)}
+      <DropdownMenu.Root modal={false}>
+        <DropdownMenu.Trigger className="select__trigger" aria-labelledby={`${id}-label ${id}-value`}>
+          <span id={`${id}-value`} key={value} className="fade">{selected?.label}</span>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content className="menu menu--match-trigger" align="start" sideOffset={4}>
+            <DropdownMenu.RadioGroup
+              value={value}
+              onValueChange={next => {
+                const option = options.find(o => o.value === next)
+                if (option && option.value !== value) onChange(option.value)
+              }}
             >
-              {o.label}
-            </li>
-          ))}
-        </ul>
-      </div>
+              {options.map(o => (
+                <DropdownMenu.RadioItem key={o.value} value={o.value} className="menu__item">
+                  {o.label}
+                </DropdownMenu.RadioItem>
+              ))}
+            </DropdownMenu.RadioGroup>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
     </div>
   )
 }

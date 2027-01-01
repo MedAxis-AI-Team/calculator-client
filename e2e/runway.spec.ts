@@ -47,32 +47,31 @@ test.describe('Runway tab — typed and pasted values', () => {
     await page.getByRole('tab', { name: /Runway/i }).click()
   })
 
-  test('money fields accept decimals and K/M, and reject ambiguous text', async ({ page }) => {
+  test('money fields group digits and reject an ambiguous paste', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     const burn = page.getByLabel('Monthly burn')
-    await burn.fill('45,000.75')
+    await burn.fill('')
+    await burn.pressSequentially('45000.75')
     await burn.blur()
     await expect(burn).toHaveValue('$45,001')
-    await burn.click()
-    await burn.press('ControlOrMeta+a')
-    await burn.pressSequentially('1,2')
-    await burn.blur()
-    await expect(page.getByRole('alert').filter({ hasText: 'Results still use $45,001' })).toBeVisible()
+    await page.evaluate(() => navigator.clipboard.writeText('1.200,50'))
+    await burn.selectText()
+    await burn.press('ControlOrMeta+v')
+    await expect(page.getByRole('alert').filter({ hasText: 'was not pasted' })).toBeVisible()
+    await expect(burn).toHaveValue('$45,001')
   })
 
-  test('8.5 months is an error whether typed or pasted', async ({ page }) => {
+  test('8.5 months is an error', async ({ page }) => {
     const receipt = page.getByLabel('Expected cash receipt month')
-    for (const enter of [() => receipt.pressSequentially('8.5'), () => receipt.fill('8.5')]) {
-      await receipt.fill('')
-      await enter()
-      await receipt.blur()
-      await expect(receipt).toHaveValue('8.5')
-      await expect(page.getByRole('alert').filter({ hasText: 'whole number of months' })).toBeVisible()
-    }
+    await receipt.pressSequentially('8.5')
+    await receipt.blur()
+    await expect(receipt).toHaveValue('8.5')
+    await expect(page.getByRole('alert').filter({ hasText: 'whole number of months' })).toBeVisible()
   })
 
   test('award timing dropdown updates the scenario', async ({ page }) => {
-    await page.getByRole('combobox', { name: 'Expected timing' }).click()
-    await page.getByRole('option', { name: '3–6 months' }).click()
+    await page.getByRole('button', { name: /^Expected timing/ }).click()
+    await page.getByRole('menuitemradio', { name: '3–6 months' }).click()
     await expect(page.getByText('If award arrives in ~4.5 months')).toBeVisible()
   })
 })

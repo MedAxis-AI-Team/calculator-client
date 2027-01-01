@@ -1,7 +1,7 @@
+import { useRef } from 'react'
 import type { FundingSource, FundingSourceType, Currency, AppAction } from '../../lib/types'
 import CurrencyInput from '../../components/CurrencyInput'
 import Select from '../../components/Select'
-import { useMobile } from '../../hooks'
 import './FundingSourceRow.css'
 
 const SOURCE_TYPES: { value: FundingSourceType; label: string }[] = [
@@ -41,7 +41,7 @@ interface Props {
 }
 
 export default function FundingSourceRow({ source, currency, dispatch }: Props) {
-  const isMobile = useMobile()
+  const rowRef = useRef<HTMLDivElement>(null)
 
   const typeSelect = (
     <Select
@@ -56,48 +56,29 @@ export default function FundingSourceRow({ source, currency, dispatch }: Props) 
     />
   )
 
-  const hint = TYPE_HINTS[source.type]
 
-  const amountInput = (
-    <div className="source-row__amount-wrap">
+  // Play the exit before removing; jsdom and reduced motion have no animation to wait for
+  function remove() {
+    const done = () => dispatch({ type: 'REMOVE_SOURCE', id: source.id })
+    const row = rowRef.current
+    if (!row?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return done()
+    row.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(12px)' }], { duration: 180, easing: 'ease' }).onfinish = done
+  }
+
+  return (
+    <div className="source-row" ref={rowRef}>
+      {typeSelect}
       <CurrencyInput
         ariaLabel="Amount"
         className="source-row__amount"
         value={source.amount}
         currency={currency}
+        hint={TYPE_HINTS[source.type]}
         onChange={value => dispatch({ type: 'UPDATE_SOURCE', id: source.id, field: 'amount', value })}
       />
-      {hint && <span className="source-row__hint">{hint}</span>}
-    </div>
-  )
-
-  const removeBtn = (
-    <button
-      className="source-row__remove"
-      onClick={() => dispatch({ type: 'REMOVE_SOURCE', id: source.id })}
-      aria-label="Remove funding source"
-    >
-      ×
-    </button>
-  )
-
-  if (isMobile) {
-    return (
-      <div className="source-row source-row--mobile">
-        {typeSelect}
-        <div className="source-row__mobile-row">
-          {amountInput}
-          {removeBtn}
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="source-row">
-      {typeSelect}
-      {amountInput}
-      {removeBtn}
+      <button type="button" className="source-row__remove" onClick={remove} aria-label="Remove funding source">
+        ×
+      </button>
     </div>
   )
 }

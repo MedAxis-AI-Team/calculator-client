@@ -44,8 +44,8 @@ type: project
 - Mobile breakpoint: `@media (max-width: 480px)` for stacked bar legend fallback
 
 ## Numeric inputs
-- Always use `NumericFormat` from `react-number-format` — never roll a custom formatter
-- Currency inputs: `thousandSeparator={true}`, `prefix` from `getCurrencySymbol(currency)`, `decimalScale={0}`
+- Use `NumberField` (a `NumericFormat` wrapper that also validates pasted text); never roll a custom formatter
+- Currency inputs: `CurrencyInput` (grouped while typing, rounded to whole units)
 - Percentage inputs: `suffix="%"`, `decimalScale={1}`
 - Clamp on blur: ownership → [0, 100], amounts → [0, ∞]
 

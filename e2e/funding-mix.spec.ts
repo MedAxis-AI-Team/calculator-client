@@ -22,38 +22,53 @@ test.describe('Funding Mix calculator — golden path', () => {
     await expect(page.getByText(/dilution/i)).toBeVisible({ timeout: 3000 })
   })
 
-  test('Share menu copies a link with the model param', async ({ page, context }) => {
+  test('Share menu copies a short link', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.getByRole('button', { name: 'Share' }).click()
-    await page.getByRole('button', { name: /^Copy link/ }).click()
+    await page.getByRole('menuitem', { name: /^Copy link/ }).click()
     await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible()
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('model=')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\?s=tf$/)
   })
 
   test('funding type dropdown works by keyboard and mouse', async ({ page }) => {
     await page.getByRole('button', { name: /Add funding source/i }).click()
-    const type = page.getByRole('combobox', { name: 'Funding type' })
+    const type = page.getByRole('button', { name: /^Funding type/ })
     await type.click()
-    await page.getByRole('option', { name: 'Foundation award' }).click()
+    await page.getByRole('menuitemradio', { name: 'Foundation award' }).click()
     await expect(type).toHaveText('Foundation award')
     await expect(page.getByLabel('Amount', { exact: true })).toHaveValue('$100,000')
-    await type.press('ArrowDown')
-    await type.press('Home')
+    await expect(page.getByRole('menu')).toHaveCount(0)
     await type.press('Enter')
+    await expect(page.getByRole('menu')).toBeVisible()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Enter')
     await expect(type).toHaveText('Priced equity round')
   })
 
-  test('typed and pasted amounts are read correctly on the funding tab', async ({ page }) => {
+  test('typed and pasted amounts are grouped and read correctly', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     const preMoney = page.getByLabel('Pre-money valuation')
+    await preMoney.fill('')
+    await preMoney.pressSequentially('1200000')
+    await expect(preMoney).toHaveValue('$1,200,000')
+    await preMoney.press('Backspace')
+    await expect(preMoney).toHaveValue('$120,000')
     for (const [entry, shown] of [['1,200,000.50', '$1,200,001'], ['1.2M', '$1,200,000'], ['250K', '$250,000']]) {
-      await preMoney.fill(entry)
+      await page.evaluate(text => navigator.clipboard.writeText(text), entry)
+      await preMoney.selectText()
+      await preMoney.press('ControlOrMeta+v')
       await preMoney.blur()
       await expect(preMoney).toHaveValue(shown)
     }
-    await preMoney.click()
-    await preMoney.press('ControlOrMeta+a')
-    await preMoney.pressSequentially('$400,000')
-    await preMoney.blur()
-    await expect(preMoney).toHaveValue('$400,000')
+  })
+
+  test('loading the example over entries asks in a dialog', async ({ page }) => {
+    await page.getByRole('button', { name: /Add funding source/i }).click()
+    await page.getByRole('button', { name: /Load typical/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Replace your numbers?' })).toBeVisible()
+    await page.getByRole('button', { name: 'Load example' }).click()
+    await expect(page.getByLabel('Amount', { exact: true })).toHaveCount(4)
+    await page.getByRole('button', { name: 'Remove funding source' }).first().click()
+    await expect(page.getByLabel('Amount', { exact: true })).toHaveCount(3)
   })
 })

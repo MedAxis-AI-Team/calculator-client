@@ -11,26 +11,26 @@ import CurrencySelector from '../CurrencySelector'
 describe('CurrencySelector — active class', () => {
   it('applies --active class only to the selected currency', () => {
     render(<CurrencySelector currency="USD" onChange={() => {}} />)
-    expect(screen.getByRole('button', { name: 'USD' })).toHaveClass('currency-selector__btn--active')
+    expect(screen.getByRole('radio', { name: 'USD' })).toHaveClass('currency-selector__btn--active')
     for (const label of ['CAD', 'EUR', 'GBP']) {
-      expect(screen.getByRole('button', { name: label })).not.toHaveClass('currency-selector__btn--active')
+      expect(screen.getByRole('radio', { name: label })).not.toHaveClass('currency-selector__btn--active')
     }
   })
 
   it('moves --active class when currency prop changes', () => {
     const { rerender } = render(<CurrencySelector currency="USD" onChange={() => {}} />)
     rerender(<CurrencySelector currency="EUR" onChange={() => {}} />)
-    expect(screen.getByRole('button', { name: 'EUR' })).toHaveClass('currency-selector__btn--active')
-    expect(screen.getByRole('button', { name: 'USD' })).not.toHaveClass('currency-selector__btn--active')
+    expect(screen.getByRole('radio', { name: 'EUR' })).toHaveClass('currency-selector__btn--active')
+    expect(screen.getByRole('radio', { name: 'USD' })).not.toHaveClass('currency-selector__btn--active')
   })
 })
 
-describe('CurrencySelector — aria-pressed', () => {
-  it('sets aria-pressed=true on active button, false on others', () => {
+describe('CurrencySelector — aria-checked', () => {
+  it('sets aria-checked=true on active button, false on others', () => {
     render(<CurrencySelector currency="CAD" onChange={() => {}} />)
-    expect(screen.getByRole('button', { name: 'CAD' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: 'CAD' })).toHaveAttribute('aria-checked', 'true')
     for (const label of ['USD', 'EUR', 'GBP']) {
-      expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByRole('radio', { name: label })).toHaveAttribute('aria-checked', 'false')
     }
   })
 })
@@ -40,7 +40,7 @@ describe('CurrencySelector — interaction', () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<CurrencySelector currency="USD" onChange={onChange} />)
-    await user.click(screen.getByRole('button', { name: 'GBP' }))
+    await user.click(screen.getByRole('radio', { name: 'GBP' }))
     expect(onChange).toHaveBeenCalledOnce()
     expect(onChange).toHaveBeenCalledWith('GBP')
   })
@@ -49,7 +49,7 @@ describe('CurrencySelector — interaction', () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<CurrencySelector currency="USD" onChange={onChange} />)
-    await user.click(screen.getByRole('button', { name: 'USD' }))
+    await user.click(screen.getByRole('radio', { name: 'USD' }))
     expect(onChange).toHaveBeenCalledWith('USD')
   })
 })
